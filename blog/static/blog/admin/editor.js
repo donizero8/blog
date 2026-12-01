@@ -260,7 +260,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function updateToolbar() {
       const node = selectionElement();
       if (!node) return;
-      wrapper.querySelectorAll("[data-block], [data-command], [data-code]").forEach((button) => {
+      wrapper.querySelectorAll("[data-block], [data-command], [data-code], [data-inline-code]").forEach((button) => {
         let active = false;
         if (button.dataset.block) {
           const block = node.closest("p, h2, h3, blockquote, pre, li, div");
@@ -268,6 +268,8 @@ document.addEventListener("DOMContentLoaded", () => {
           if (button.dataset.block === "p" && (
             !block || block === canvas || block.tagName === "DIV"
           )) active = true;
+        } else if (button.hasAttribute("data-inline-code")) {
+          active = Boolean(node.closest("code")) && !node.closest("pre");
         } else if (button.hasAttribute("data-code")) {
           active = Boolean(node.closest("pre"));
         } else if (button.dataset.command === "bold") {
@@ -285,7 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    wrapper.querySelectorAll("[data-block], [data-command], [data-code]").forEach((button) => {
+    wrapper.querySelectorAll("[data-block], [data-command], [data-code], [data-inline-code]").forEach((button) => {
       button.setAttribute("aria-pressed", "false");
       button.addEventListener("mousedown", (event) => {
         rememberSelection();
@@ -659,7 +661,61 @@ document.addEventListener("DOMContentLoaded", () => {
       sync();
       updateToolbar();
     });
+    wrapper.querySelector("[data-inline-code]").addEventListener("click", event => {
+      prepareToolbarAction(event);
+      const selection = window.getSelection();
+      if (!selection?.rangeCount) return;
+      const range = selection.getRangeAt(0);
+      const start = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
+      const end = range.endContainer.nodeType === Node.ELEMENT_NODE ? range.endContainer : range.endContainer.parentElement;
+      if (!canvas.contains(start) || !canvas.contains(end) || start.closest('pre') || end.closest('pre')) return;
+      const code = start.closest('code');
+      if (code && code.contains(end)) {
+        // Keep the existing text nodes so the selection survives unwrapping.
+        const endpoints = [range.startContainer, range.startOffset, range.endContainer, range.endOffset];
+        const first = code.firstChild, last = code.lastChild;
+        code.replaceWith(...code.childNodes);
+        if (endpoints[0] === code || endpoints[2] === code) {
+          if (first && last) { range.setStartBefore(first); range.setEndAfter(last); }
+        } else {
+          range.setStart(endpoints[0], endpoints[1]); range.setEnd(endpoints[2], endpoints[3]);
+        }
+      } else {
+        if (range.collapsed || !range.toString().trim()) return;
+        const fragment = range.cloneContents();
+        if (start.closest('p,h2,h3,li,blockquote,div') !== end.closest('p,h2,h3,li,blockquote,div') ||
+            fragment.querySelector('p,div,h2,h3,pre,li,ul,ol,blockquote,br,img,iframe')) return;
+        const inline = document.createElement('code');
+        const content = range.extractContents();
+        content.querySelectorAll('code').forEach(node => node.replaceWith(...node.childNodes));
+        inline.append(content);
+        range.insertNode(inline);
+        range.selectNodeContents(inline);
+      }
+      selection.removeAllRanges(); selection.addRange(range);
+      rememberSelection(); sync(); updateToolbar();
+    });
+
     canvas.addEventListener("keydown", (event) => {
+      if (event.key === 'Escape' && emojiPicker.hidden && !selectionElement()?.closest('pre')) {
+        const selection = window.getSelection();
+        const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+        // ArrowRight can leave the caret just after <code> while the browser
+        // still inherits its typing format. Escape must handle that boundary.
+        const previous = range?.collapsed && range.startContainer.nodeType === Node.ELEMENT_NODE
+          ? range.startContainer.childNodes[range.startOffset - 1] : null;
+        const code = selectionElement()?.closest('code') || (previous?.nodeName === 'CODE' ? previous : null);
+        if (code && canvas.contains(code)) {
+          event.preventDefault();
+          const spacer = document.createTextNode('\u00a0');
+          code.after(spacer);
+          const cursor = document.createRange(); cursor.setStart(spacer, 1); cursor.collapse(true);
+          const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(cursor);
+          rememberSelection(); sync(); updateToolbar();
+          return;
+        }
+      }
+
       if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && !event.isComposing) {
         const selection = window.getSelection();
         const quote = selectionElement()?.closest("blockquote");

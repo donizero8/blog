@@ -52,3 +52,12 @@ Validasi penyimpanan, konflik slug, bahasa HTML, dan redirect dijalankan oleh te
 Dengan server fixture di port 8766, buka `/post-width.html` setelah rebuild Docker.
 Menggunakan CSS build terbaru dan nilai panjang pada lebar 1280, 880, dan 390 piksel;
 memeriksa input memenuhi area yang tersedia tanpa overflow/clipping. Mencakup form Post dan Buku. Hasil: `12 passed, 0 failed`.
+
+## Kode inline
+
+Suite editor juga menguji tombol `<>` pada editor utama, catatan lama, dan catatan
+baru: pilihan sebagian kalimat, toggle aktif/nonaktif, sinkronisasi HTML, penolakan
+pilihan lintas paragraf/blok kode, serta Esc diikuti pengetikan biasa. Verifikasi
+keyboard nyata tambahan: pilih `docker`, klik `<>`, tekan panah kanan, Esc, lalu
+ketik `selesai`; hanya `docker` yang tetap berada dalam `<code>`. Jangan menyimpan
+form pengguna untuk pengujian ini; gunakan fixture port 8765.

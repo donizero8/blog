@@ -39,6 +39,44 @@ window.addEventListener('load', async () => {
       // Focus leaves the editable area, as with keyboard toolbar activation.
       target.focus(); target.click();
     }
+    await test(`${name}: inline code toggles and preserves sentence`, async () => {
+      await reset('<p>Run docker compose now</p>');
+      const text = canvas.querySelector('p').firstChild;
+      const range = document.createRange(); range.setStart(text, 4); range.setEnd(text, 18);
+      const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange')); await tick();
+      activate('[data-inline-code]');
+      assert(canvas.querySelector('p > code')?.textContent === 'docker compose', 'Inline code missing');
+      assert(canvas.textContent === 'Run docker compose now', 'Sentence changed');
+      assert(button('[data-inline-code]').getAttribute('aria-pressed') === 'true', 'Active state missing');
+      assert(editor.querySelector('textarea').value.includes('<code>docker compose</code>'), 'Not synced');
+      activate('[data-inline-code]');
+      assert(!canvas.querySelector('code'), 'Toggle off failed');
+      assert(canvas.textContent === 'Run docker compose now', 'Text lost');
+      await reset('<p>One</p><p>Two</p>');
+      const across = document.createRange(); across.selectNodeContents(canvas);
+      selection.removeAllRanges(); selection.addRange(across);
+      document.dispatchEvent(new Event('selectionchange')); await tick();
+      activate('[data-inline-code]');
+      assert(!canvas.querySelector('code'), 'Wrapped block selection');
+      await reset('<pre>docker compose</pre>');
+      activate('[data-inline-code]');
+      assert(!canvas.querySelector('code'), 'Changed block code');
+    });
+    await test(`${name}: Escape exits inline code before ordinary typing`, async () => {
+      await reset('<p>Run <code>docker</code></p>');
+      const code = canvas.querySelector('code');
+      const range = document.createRange(); range.selectNodeContents(code); range.collapse(false);
+      const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange')); await tick();
+      canvas.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+      document.execCommand('insertText', false, 'selesai');
+      canvas.dispatchEvent(new Event('input', {bubbles:true}));
+      assert(canvas.querySelector('code').textContent === 'docker', 'Typing stayed inside code');
+      assert(canvas.textContent.endsWith('selesai'), 'Typed text missing');
+      assert(button('[data-inline-code]').getAttribute('aria-pressed') === 'false', 'Active state remained');
+      assert(editor.querySelector('textarea').value.includes('selesai'), 'Typing not synced');
+    });
     await test(`${name}: image controls stick below toolbar and still resize/remove`, async () => {
       await reset('<p>Image test</p><img class="article-image image-medium" alt="Fixture"><p>' + 'https://example.com/'.repeat(30) + '</p><pre><code>Code sample</code></pre>' + '<p>Long content</p>'.repeat(30));
       const img = canvas.querySelector('img');

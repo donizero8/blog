@@ -1010,3 +1010,27 @@ class BookLanguageMigrationTests(TransactionTestCase):
             self.assertEqual(Book.objects.create(title='New book', author='Writer').language, 'id')
         finally:
             MigrationExecutor(connection).migrate(latest)
+
+
+class InlineCodeTests(TestCase):
+    def test_inline_code_sanitization_persistence_and_public_rendering(self):
+        from .forms import sanitize_editor_html
+        content = '<p>Jalankan <code onclick="bad()">docker compose up</code> sekarang.</p>'
+        expected = '<p>Jalankan <code>docker compose up</code> sekarang.</p>'
+        self.assertEqual(sanitize_editor_html(content), expected)
+        user = get_user_model().objects.create_user(username='inline-code')
+        post_form = PostAdminForm(data=dict(title='Inline', slug='inline', language='id', author=user.pk, status='published', body=content))
+        self.assertTrue(post_form.is_valid(), post_form.errors)
+        post = post_form.save()
+        self.assertEqual(post.body, expected)
+        self.assertContains(self.client.get(post.get_absolute_url()), expected, html=True)
+        book_form = BookAdminForm(data=dict(title='Inline book', author='Writer', language='id', status='want', progress=0, thoughts=content))
+        self.assertTrue(book_form.is_valid(), book_form.errors)
+        book = book_form.save()
+        note_form = BookNoteAdminForm(data=dict(book=book.pk, heading='Note', body=content, is_public=True, order=0))
+        self.assertTrue(note_form.is_valid(), note_form.errors)
+        note = note_form.save()
+        self.assertEqual(note.body, expected)
+        self.assertContains(self.client.get(book.get_absolute_url()), expected, count=2, html=True)
+        for variant in ['default', 'compact']:
+            self.assertIn('data-inline-code', MediumEditorWidget(variant=variant).render('body', ''))

@@ -53,3 +53,8 @@ atau bulk_create, saat mengubah judul/slug agar riwayat URL tetap tercatat.
 Pilihan Bahasa juga tersedia pada Buku dan mengatur `lang` halaman detail buku.
 Buku baru default Indonesia; buku lama dipertahankan dalam Inggris saat migrasi.
 Pilihan ini menyatakan bahasa isi jurnal, bukan menerjemahkan isi atau label antarmuka.
+
+Tombol `<>` pada editor memberi format **kode inline** pada kata/command yang
+dipilih dalam satu kalimat, misalnya `docker compose up`. Klik lagi ketika kursor
+berada di kode untuk melepas format. Tekan Esc untuk keluar dan melanjutkan teks
+biasa setelah kode. Tombol `</>` tetap digunakan untuk blok kode beberapa baris.
