@@ -39,6 +39,66 @@ window.addEventListener('load', async () => {
       // Focus leaves the editable area, as with keyboard toolbar activation.
       target.focus(); target.click();
     }
+    await test(`${name}: merge right/down, split, content and source preservation`, async () => {
+      await reset('<table><thead><tr><th>Title</th><th>Other</th></tr></thead><tbody><tr><td><strong>A</strong></td><td>B</td></tr><tr><td>C</td><td><code>D</code></td></tr></tbody></table><p>After</p>');
+      async function menu(cell) {
+        const range = document.createRange(); range.selectNodeContents(cell); range.collapse(true);
+        const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+        document.dispatchEvent(new Event('selectionchange')); await tick(); activate('[data-table]');
+      }
+      let table = canvas.querySelector('table');
+      await menu(table.rows[0].cells[0]);
+      assert(button('[data-table-merge="down"]').disabled, 'Merged header into body');
+      button('[data-table-cancel]').click();
+      await menu(table.rows[1].cells[0]); button('[data-table-merge="right"]').click();
+      assert(table.rows[1].cells[0].colSpan === 2, 'Horizontal merge failed');
+      assert(table.querySelector('strong').textContent === 'A', 'Formatting lost');
+      await menu(table.rows[1].cells[0]);
+      assert(button('[data-table-merge="down"]').disabled, 'Allowed incompatible widths');
+      button('[data-table-cancel]').click();
+      await menu(table.rows[2].cells[0]); button('[data-table-merge="right"]').click();
+      await menu(table.rows[1].cells[0]); button('[data-table-merge="down"]').click();
+      assert(table.rows[1].cells[0].rowSpan === 2 && table.rows[1].cells[0].colSpan === 2, 'Rectangular merge failed');
+      assert(table.rows[1].cells[0].textContent === 'ABCD', 'Content lost');
+      assert(editor.querySelector('textarea').value.includes('rowspan="2"'), 'Spans not synced');
+      activate('[data-html-toggle]'); activate('[data-html-toggle]'); table = canvas.querySelector('table');
+      assert(table.rows[1].cells[0].rowSpan === 2, 'Source stripped spans');
+      await menu(table.rows[1].cells[0]); button('[data-table-split]').click();
+      assert(table.rows[1].cells.length === 2 && table.rows[2].cells.length === 2, 'Split failed');
+      assert(table.rows[1].cells[0].textContent === 'ABCD', 'Split discarded merged content');
+      await menu(table.rows[2].cells[1]);
+      assert(button('[data-table-merge="right"]').disabled && button('[data-table-merge="down"]').disabled, 'Boundary merge enabled');
+      assert(button('[data-table-split]').disabled, 'Unmerged cell split enabled');
+      button('[data-table-cancel]').click();
+    });
+    await test(`${name}: table insertion, validation, source roundtrip and removal`, async () => {
+      await reset('<p>Before table</p>');
+      activate('[data-table]');
+      button('[data-table-rows]').value = '0';
+      button('[data-table-insert]').click();
+      assert(button('[data-table-dialog]').open && !canvas.querySelector('table'), 'Invalid dimensions accepted');
+      button('[data-table-rows]').value = '3'; button('[data-table-cols]').value = '2';
+      button('[data-table-insert]').click();
+      let table = canvas.querySelector('table');
+      assert(table?.rows.length === 3 && table.rows[0].cells.length === 2, 'Wrong dimensions');
+      assert(table.querySelectorAll('th').length === 2, 'Headers missing');
+      assert(canvas.firstElementChild.textContent === 'Before table', 'Existing paragraph lost');
+      assert(canvas.lastElementChild.tagName === 'P', 'No paragraph after table');
+      table.rows[1].cells[0].textContent = 'https://example.com/' + 'long'.repeat(100);
+      canvas.dispatchEvent(new Event('input', {bubbles:true}));
+      assert(editor.querySelector('textarea').value.includes('<table>'), 'Table not synced');
+      activate('[data-html-toggle]'); activate('[data-html-toggle]');
+      table = canvas.querySelector('table');
+      assert(table?.rows.length === 3, 'Source mode lost table');
+      const range = document.createRange(); range.selectNodeContents(table.rows[1].cells[0]); range.collapse(true);
+      const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange')); await tick();
+      activate('[data-table]'); button('[data-table-cancel]').click();
+      assert(canvas.querySelector('table'), 'Cancel deleted table');
+      activate('[data-table]'); button('[data-table-remove]').click();
+      assert(!canvas.querySelector('table'), 'Remove failed');
+      assert(canvas.textContent.includes('Before table'), 'Remove lost surrounding text');
+    });
     await test(`${name}: inline code toggles and preserves sentence`, async () => {
       await reset('<p>Run docker compose now</p>');
       const text = canvas.querySelector('p').firstChild;

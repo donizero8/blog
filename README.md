@@ -58,3 +58,13 @@ Tombol `<>` pada editor memberi format **kode inline** pada kata/command yang
 dipilih dalam satu kalimat, misalnya `docker compose up`. Klik lagi ketika kursor
 berada di kode untuk melepas format. Tekan Esc untuk keluar dan melanjutkan teks
 biasa setelah kode. Tombol `</>` tetap digunakan untuk blok kode beberapa baris.
+
+Tombol **Tabel** menyisipkan tabel setelah paragraf aktif. Pilih 1–20 baris
+(termasuk baris judul) dan 1–10 kolom. Isi sel langsung di editor; Tab/Shift+Tab
+berpindah sel dan Esc keluar ke paragraf setelah tabel. Untuk menghapus, letakkan
+kursor di dalam tabel, buka **Tabel**, lalu pilih **Hapus tabel**.
+
+Untuk menggabungkan sel, klik sel awal lalu buka ikon tabel: pilih **Gabung ke
+kanan** atau **Gabung ke bawah**. Sel harus memiliki rentang yang sejajar dan
+berada pada bagian tabel yang sama (baris judul tidak digabung dengan isi).
+**Pisahkan sel** mengembalikan kotak-kotaknya; seluruh isi tetap di sel kiri atas.

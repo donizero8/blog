@@ -292,3 +292,8 @@ body { min-height: 100vh; margin: 0; color: var(--ink); background: var(--page);
 @media (max-width: 520px) { .theme-toggle-label { display: none; } .theme-toggle { width: 36px; justify-content: center; padding-inline: 0; } .nav-actions { gap: 10px; } }
 @media (max-width: 760px) { .nav { flex-wrap: wrap; gap: 14px; } .nav-actions { width: 100%; justify-content: flex-end; } .site-search { width: min(150px, 40vw); margin-right: auto; } .site-search:focus-within { width: min(190px, 48vw); } }
 @media (max-width: 520px) { .search-books { grid-template-columns: 1fr; } }
+
+:is(.article-body, .journal-copy) table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 1.5em 0; }
+:is(.article-body, .journal-copy) th, :is(.article-body, .journal-copy) td { border: 1px solid var(--line); padding: 8px; vertical-align: top; overflow-wrap: anywhere; }
+:is(.article-body, .journal-copy) th { background: var(--code-inline); font-weight: bold; }
+:is(.article-body, .journal-copy) td > *, :is(.article-body, .journal-copy) th > * { max-width: 100%; }

@@ -11,7 +11,7 @@ from PIL import Image, ImageOps
 from .models import Book, BookNote, Comment, Post, SiteProfile, Tag
 from .widgets import BookCoverWidget, MediumEditorWidget, ProfileImageWidget, TagInputWidget
 
-ALLOWED_TAGS = ["p", "br", "h2", "h3", "strong", "em", "b", "i", "u", "s", "a", "span", "small", "blockquote", "ul", "ol", "li", "pre", "code", "img", "iframe"]
+ALLOWED_TAGS = ["p", "br", "h2", "h3", "strong", "em", "b", "i", "u", "s", "a", "span", "small", "blockquote", "ul", "ol", "li", "pre", "code", "img", "iframe", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption"]
 
 
 def youtube_attributes(tag, name, value):
@@ -35,6 +35,11 @@ def span_attributes(tag, name, value):
     return name == "class" and value in ("place-card-icon", "place-card-copy")
 
 
+def table_cell_attributes(tag, name, value):
+    limits = {"colspan": 10, "rowspan": 20}
+    return name in limits and bool(re.fullmatch(r"[1-9][0-9]?", value)) and int(value) <= limits[name]
+
+
 def sanitize_editor_html(value):
     cleaned = bleach.clean(
         value,
@@ -44,6 +49,8 @@ def sanitize_editor_html(value):
             "span": span_attributes,
             "img": ["src", "alt", "class", "loading", "width", "height", "referrerpolicy"],
             "iframe": youtube_attributes,
+            "td": table_cell_attributes,
+            "th": table_cell_attributes,
         },
         protocols=["http", "https", "mailto"],
         strip=True,

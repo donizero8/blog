@@ -167,18 +167,25 @@ document.addEventListener("DOMContentLoaded", () => {
     // Parse source in an inert document; never insert executable pasted markup.
     function safeSourceHtml(html) {
       const parsed = new DOMParser().parseFromString(html, "text/html");
-      const tags = new Set("p br h2 h3 strong em b i u s a span small blockquote ul ol li pre code img iframe".split(" "));
+      const tags = new Set("p br h2 h3 strong em b i u s a span small blockquote ul ol li pre code img iframe table thead tbody tfoot tr th td caption".split(" "));
       parsed.body.querySelectorAll("script,style,object,embed,svg,math,template").forEach(node => node.remove());
       parsed.body.querySelectorAll("*").forEach(node => {
         const tag = node.localName;
         if (!tags.has(tag)) { node.replaceWith(...node.childNodes); return; }
         const allowed = {
+          td: ["colspan", "rowspan"], th: ["colspan", "rowspan"],
           a: ["href", "title", "target", "rel", "class"],
           span: ["class"], img: ["src", "alt", "class", "loading", "width", "height", "referrerpolicy"],
           iframe: ["src", "class", "title", "allowfullscreen", "loading", "referrerpolicy"],
         }[tag] || [];
         for (const attr of [...node.attributes]) {
           if (!allowed.includes(attr.name)) node.removeAttribute(attr.name);
+        }
+        if (tag === 'td' || tag === 'th') {
+          for (const [attr, max] of [['colspan', 10], ['rowspan', 20]]) {
+            const value = node.getAttribute(attr);
+            if (value !== null && (!/^[1-9][0-9]?$/.test(value) || Number(value) > max)) node.removeAttribute(attr);
+          }
         }
         for (const attr of ["href", "src"]) {
           if (!node.hasAttribute(attr)) continue;
@@ -325,6 +332,163 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       rememberSelection();
     }
+
+    const tableDialog = document.createElement('dialog');
+    tableDialog.className = 'medium-image-dialog';
+    tableDialog.setAttribute('data-table-dialog', '');
+    tableDialog.setAttribute('aria-label', 'Tabel');
+    tableDialog.innerHTML = `<div class="medium-dialog-body">
+      <div class="medium-dialog-header"><h3>Tabel</h3><button type="button" data-table-cancel aria-label="Tutup tabel">×</button></div>
+      <label>Jumlah baris (termasuk judul)<input data-table-rows type="number" min="1" max="20" value="3"></label>
+      <label>Jumlah kolom<input data-table-cols type="number" min="1" max="10" value="3"></label>
+      <p>Baris pertama menjadi judul kolom. Tabel disisipkan setelah paragraf saat ini. Tab berpindah sel; Esc keluar dari tabel.</p>
+      <div data-table-cell-actions class="medium-dialog-actions" hidden>
+        <button type="button" data-table-merge="right">Gabung ke kanan</button>
+        <button type="button" data-table-merge="down">Gabung ke bawah</button>
+        <button type="button" data-table-split>Pisahkan sel</button>
+      </div>
+      <p data-table-status role="status"></p>
+      <div class="medium-dialog-actions"><button type="button" data-table-remove>Hapus tabel</button><button type="button" data-table-cancel>Batal</button><button type="button" data-table-insert>Sisipkan tabel</button></div>
+    </div>`;
+    wrapper.append(tableDialog);
+    let selectedTable = null;
+    let selectedCell = null;
+    // Map logical coordinates, including slots covered by rowspan/colspan.
+    // A section boundary (thead/tbody/tfoot) is never merged across.
+    function cellGrid(cell) {
+      const section = cell?.parentElement?.parentElement;
+      if (!section || !['THEAD', 'TBODY', 'TFOOT'].includes(section.tagName)) return null;
+      const rows = [...section.rows], grid = [], positions = new Map();
+      if (rows.length > 200) return null;
+      for (let r = 0; r < rows.length; r++) {
+        grid[r] ||= [];
+        let c = 0;
+        for (const item of rows[r].cells) {
+          while (grid[r][c]) c++;
+          const h = item.rowSpan, w = item.colSpan;
+          if (h < 1 || h > 20 || w > 10 || c + w > 100 || r + h > rows.length) return null;
+          positions.set(item, {r, c, h, w});
+          for (let y = r; y < r + h; y++) {
+            grid[y] ||= [];
+            for (let x = c; x < c + w; x++) {
+              if (grid[y][x]) return null;
+              grid[y][x] = item;
+            }
+          }
+          c += w;
+        }
+      }
+      return {rows, grid, positions};
+    }
+    function mergeTarget(cell, direction) {
+      const map = cellGrid(cell), pos = map?.positions.get(cell);
+      if (!pos) return null;
+      const other = direction === 'right' ? map.grid[pos.r]?.[pos.c + pos.w] : map.grid[pos.r + pos.h]?.[pos.c];
+      const target = map.positions.get(other);
+      if (!target || other.tagName !== cell.tagName) return null;
+      if (direction === 'right' && (target.r !== pos.r || target.h !== pos.h || pos.w + target.w > 10)) return null;
+      if (direction === 'down' && (target.c !== pos.c || target.w !== pos.w || pos.h + target.h > 20)) return null;
+      return other;
+    }
+
+    const tableRows = tableDialog.querySelector('[data-table-rows]');
+    const tableCols = tableDialog.querySelector('[data-table-cols]');
+    function closeTableDialog() {
+      tableDialog.close(); canvas.focus({preventScroll:true}); restoreSelection();
+    }
+    function focusTableNode(node) {
+      const range = document.createRange(); range.selectNodeContents(node); range.collapse(true);
+      const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+      canvas.focus({preventScroll:true}); rememberSelection(); sync(); updateToolbar();
+    }
+    function exitTable(table) {
+      let next = table.nextElementSibling;
+      if (!next || next.tagName !== 'P') {
+        next = document.createElement('p'); next.append(document.createElement('br')); table.after(next);
+      }
+      focusTableNode(next);
+    }
+    const tableButton = wrapper.querySelector('[data-table]');
+    tableButton.addEventListener('mousedown', event => { rememberSelection(); event.preventDefault(); });
+    tableButton.addEventListener('click', event => {
+      prepareToolbarAction(event);
+      selectedTable = selectionElement()?.closest('table');
+      selectedCell = selectionElement()?.closest('td,th');
+      tableDialog.querySelector('[data-table-cell-actions]').hidden = !selectedCell;
+      tableDialog.querySelectorAll('[data-table-merge]').forEach(button => {
+        button.disabled = !mergeTarget(selectedCell, button.dataset.tableMerge);
+      });
+      tableDialog.querySelector('[data-table-split]').disabled = !cellGrid(selectedCell) || !(selectedCell?.colSpan > 1 || selectedCell?.rowSpan > 1);
+      tableDialog.querySelector('[data-table-remove]').hidden = !selectedTable;
+      tableDialog.querySelector('[data-table-status]').textContent = '';
+      tableDialog.showModal(); tableRows.focus();
+    });
+    tableDialog.querySelectorAll('[data-table-cancel]').forEach(button => button.addEventListener('click', closeTableDialog));
+    tableDialog.addEventListener('cancel', event => { event.preventDefault(); closeTableDialog(); });
+    tableDialog.querySelector('[data-table-insert]').addEventListener('click', () => {
+      const rows = Number(tableRows.value), cols = Number(tableCols.value);
+      if (!Number.isInteger(rows) || rows < 1 || rows > 20 || !Number.isInteger(cols) || cols < 1 || cols > 10) {
+        tableDialog.querySelector('[data-table-status]').textContent = 'Isi 1–20 baris dan 1–10 kolom dengan bilangan bulat.';
+        return;
+      }
+      closeTableDialog();
+      const table = document.createElement('table');
+      const head = table.createTHead(), body = table.createTBody();
+      for (let r = 0; r < rows; r++) {
+        const row = (r === 0 ? head : body).insertRow();
+        for (let c = 0; c < cols; c++) {
+          const cell = document.createElement(r === 0 ? 'th' : 'td'); cell.append(document.createElement('br')); row.append(cell);
+        }
+      }
+      let block = selectionElement();
+      while (block && block !== canvas && block.parentElement !== canvas) block = block.parentElement;
+      if (block && block !== canvas) block.after(table); else canvas.append(table);
+      const after = document.createElement('p'); after.append(document.createElement('br')); table.after(after);
+      focusTableNode(table.rows[0].cells[0]);
+    });
+    tableDialog.querySelector('[data-table-remove]').addEventListener('click', () => {
+      closeTableDialog();
+      if (selectedTable && canvas.contains(selectedTable)) { exitTable(selectedTable); selectedTable.remove(); rememberSelection(); sync(); }
+    });
+    tableDialog.querySelectorAll('[data-table-merge]').forEach(button => button.addEventListener('click', () => {
+      const direction = button.dataset.tableMerge;
+      const other = mergeTarget(selectedCell, direction);
+      if (!other || !canvas.contains(selectedCell)) return;
+      closeTableDialog();
+      if (selectedCell.textContent.trim() && other.textContent.trim()) selectedCell.append(document.createElement('br'));
+      selectedCell.append(...other.childNodes);
+      if (direction === 'right') selectedCell.colSpan += other.colSpan;
+      else selectedCell.rowSpan += other.rowSpan;
+      other.remove(); focusTableNode(selectedCell);
+    }));
+    tableDialog.querySelector('[data-table-split]').addEventListener('click', () => {
+      const map = cellGrid(selectedCell), pos = map?.positions.get(selectedCell);
+      if (!pos || !canvas.contains(selectedCell)) return;
+      closeTableDialog();
+      selectedCell.removeAttribute('colspan'); selectedCell.removeAttribute('rowspan');
+      for (let r = pos.r; r < pos.r + pos.h; r++) {
+        for (let c = pos.c; c < pos.c + pos.w; c++) {
+          if (r === pos.r && c === pos.c) continue;
+          const blank = document.createElement(selectedCell.tagName.toLowerCase()); blank.append(document.createElement('br'));
+          const next = [...map.rows[r].cells].find(cell => (map.positions.get(cell)?.c ?? -1) > c);
+          map.rows[r].insertBefore(blank, next || null);
+        }
+      }
+      focusTableNode(selectedCell);
+    });
+    canvas.addEventListener('keydown', event => {
+      const cell = selectionElement()?.closest('td,th');
+      if (!cell || !canvas.contains(cell)) return;
+      const table = cell.closest('table');
+      if (event.key === 'Escape') { event.preventDefault(); exitTable(table); }
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        const cells = [...table.rows].flatMap(row => [...row.cells]);
+        const next = cells[cells.indexOf(cell) + (event.shiftKey ? -1 : 1)];
+        if (next) focusTableNode(next);
+        else if (!event.shiftKey) exitTable(table);
+      }
+    });
 
     const linkDialog = document.createElement('dialog');
     linkDialog.className = 'medium-image-dialog';

@@ -1034,3 +1034,79 @@ class InlineCodeTests(TestCase):
         self.assertContains(self.client.get(book.get_absolute_url()), expected, count=2, html=True)
         for variant in ['default', 'compact']:
             self.assertIn('data-inline-code', MediumEditorWidget(variant=variant).render('body', ''))
+
+
+class TableEditorTests(TestCase):
+    def test_table_survives_forms_and_public_rendering_safely(self):
+        markup = '<table onclick="bad()"><thead><tr><th style="color:red">Command</th></tr></thead><tbody><tr><td onmouseover="bad()"><code>docker</code></td></tr></tbody></table>'
+        safe = '<table><thead><tr><th>Command</th></tr></thead><tbody><tr><td><code>docker</code></td></tr></tbody></table>'
+        self.assertEqual(sanitize_editor_html(markup), safe)
+        user = get_user_model().objects.create_user(username='table-author')
+        form = PostAdminForm(data=dict(title='Table post', slug='table-post', language='id', author=user.pk, status='published', body=markup))
+        self.assertTrue(form.is_valid(), form.errors)
+        post = form.save()
+        self.assertEqual(post.body, safe)
+        self.assertContains(self.client.get(post.get_absolute_url()), safe, html=True)
+        form = BookAdminForm(data=dict(title='Table book', author='Writer', language='id', status='want', progress=0, thoughts=markup))
+        self.assertTrue(form.is_valid(), form.errors)
+        book = form.save()
+        form = BookNoteAdminForm(data=dict(book=book.pk, heading='Table note', body=markup, is_public=True, order=0))
+        self.assertTrue(form.is_valid(), form.errors)
+        note = form.save()
+        self.assertEqual(note.body, safe)
+        self.assertContains(self.client.get(book.get_absolute_url()), safe, count=2, html=True)
+        note.is_public = False
+        note.save()
+        self.assertContains(self.client.get(book.get_absolute_url()), safe, count=1, html=True)
+
+
+class TableIconTests(TestCase):
+    def test_table_button_has_accessible_svg_for_both_editor_variants(self):
+        from html.parser import HTMLParser
+        class Parser(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.inside = False
+                self.icon = False
+                self.label = None
+                self.text = ''
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if tag == 'button' and 'data-table' in attrs:
+                    self.inside = True
+                    self.label = attrs.get('aria-label')
+                if self.inside and tag == 'svg':
+                    self.icon = attrs.get('aria-hidden') == 'true'
+            def handle_endtag(self, tag):
+                if tag == 'button': self.inside = False
+            def handle_data(self, data):
+                if self.inside: self.text += data.strip()
+        for variant in ['default', 'compact']:
+            parser = Parser()
+            parser.feed(MediumEditorWidget(variant=variant).render('body', ''))
+            self.assertTrue(parser.icon)
+            self.assertEqual(parser.label, 'Sisipkan tabel')
+            self.assertEqual(parser.text, '')
+
+
+class MergedTableTests(TestCase):
+    def test_bounded_spans_survive_sanitizing_persistence_and_rendering(self):
+        safe = '<table><tbody><tr><td colspan="2" rowspan="2">A<br>B</td></tr><tr></tr></tbody></table>'
+        self.assertEqual(sanitize_editor_html(safe), safe)
+        for invalid in ['0', '-1', '21', '10000', '2.5', 'bad']:
+            html = sanitize_editor_html(f'<table><tr><td colspan="{invalid}" rowspan="{invalid}" onclick="bad()">A</td></tr></table>')
+            self.assertNotIn('colspan', html)
+            self.assertNotIn('rowspan', html)
+            self.assertNotIn('onclick', html)
+        user = get_user_model().objects.create_user(username='merged-author')
+        form = PostAdminForm(data=dict(title='Merged', slug='merged', language='id', author=user.pk, status='published', body=safe))
+        self.assertTrue(form.is_valid(), form.errors)
+        post = form.save()
+        self.assertContains(self.client.get(post.get_absolute_url()), safe, html=True)
+        form = BookAdminForm(data=dict(title='Merged book', author='Writer', language='id', status='want', progress=0, thoughts=safe))
+        self.assertTrue(form.is_valid(), form.errors)
+        book = form.save()
+        form = BookNoteAdminForm(data=dict(book=book.pk, heading='Merged note', body=safe, is_public=True, order=0))
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        self.assertContains(self.client.get(book.get_absolute_url()), safe, count=2, html=True)

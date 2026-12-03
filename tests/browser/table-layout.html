@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Regresi layout tabel</title>
+<h1>Regresi layout tabel</h1><p id="result">Running…</p>
+<script>
+(async () => {
+ let passed=0;
+ for(const width of [1280,880,390]) for(const kind of ['medium-canvas','article-body','journal-copy']) {
+  const frame=document.createElement('iframe');frame.style.cssText=`width:${width}px;height:350px;display:block`;
+  const loaded=new Promise(resolve=>frame.onload=resolve);
+  const cells=Array.from({length:10},()=>`<td><code>${'https://example.com/'.repeat(8)}</code><strong> Isi panjang</strong></td>`).join('');
+  frame.srcdoc=`<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="http://localhost:8000/static/admin/css/base.css"><link rel="stylesheet" href="http://localhost:8000/static/blog/site.css"><link rel="stylesheet" href="http://localhost:8000/static/blog/admin/editor.css"><div class="${kind}" style="padding:8px;box-sizing:border-box;width:100%"><table><thead><tr>${'<th>Judul</th>'.repeat(10)}</tr></thead><tbody><tr><td colspan="2" rowspan="2"><code>${"long-command-".repeat(20)}</code></td>${"<td>Isi</td>".repeat(8)}</tr><tr>${"<td>Isi</td>".repeat(8)}</tr><tr>${cells}</tr></tbody></table></div>`;
+  document.body.append(frame);await loaded;
+  const doc=frame.contentDocument,table=doc.querySelector('table');
+  if(doc.documentElement.scrollWidth>width || table.getBoundingClientRect().right>width || table.scrollWidth>table.clientWidth+2) throw Error(`${kind} overflow at ${width}`);
+  passed++;
+ }
+ document.querySelector('#result').textContent=`${passed} passed, 0 failed`;
+})().catch(error=>document.querySelector('#result').textContent=`FAIL: ${error.message}`);
+</script>

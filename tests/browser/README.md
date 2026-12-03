@@ -61,3 +61,21 @@ pilihan lintas paragraf/blok kode, serta Esc diikuti pengetikan biasa. Verifikas
 keyboard nyata tambahan: pilih `docker`, klik `<>`, tekan panah kanan, Esc, lalu
 ketik `selesai`; hanya `docker` yang tetap berada dalam `<code>`. Jangan menyimpan
 form pengguna untuk pengujian ini; gunakan fixture port 8765.
+
+## Tabel
+
+Suite editor mencakup sisip/hapus/batal, validasi ukuran, dan HTML roundtrip pada
+editor utama, catatan lama, serta inline dinamis. Verifikasi keyboard nyata:
+ketik di sel pertama, Tab ke sel kedua, Shift+Tab kembali, dan Esc untuk mengetik
+paragraf setelah tabel. Gunakan fixture, tanpa menyimpan data pengguna.
+Untuk layout, jalankan server statis port 8766 dan buka `/table-layout.html`.
+Menggunakan CSS build Docker pada 1280/880/390 piksel, 10 kolom dengan URL panjang
+dan teks kaya untuk editor, artikel, dan jurnal. Target: `9 passed, 0 failed`.
+
+Gabung sel diuji pada ketiga varian editor: kanan/bawah, penolakan batas header
+atau ukuran tidak sejajar, pisah kembali, pelestarian isi/format, serta HTML
+roundtrip. Layout juga mencakup colspan/rowspan dengan teks panjang.
+Verifikasi keyboard nyata: isi dua sel dengan Tab, Shift+Tab kembali, gabung
+ke kanan melalui dialog, lalu Tab ke sel berikutnya dan Esc ke paragraf.
+Hasil verifikasi: 105 tes editor dan 9 tes layout lulus; alur keyboard lulus
+pada editor utama, catatan lama, dan inline baru tanpa menyimpan form pengguna.
