@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 
-from .models import Book, Post
+from .models import Book, Post, VocabularyNote
 
 
 class PublicSitemap(Sitemap):
@@ -19,7 +19,7 @@ class PublicSitemap(Sitemap):
 
 class PageSitemap(PublicSitemap):
     def items(self):
-        return ["blog:list", "blog:library", "blog:reading_timeline"]
+        return ["blog:list", "blog:library", "blog:reading_timeline", "blog:vocabulary_list"]
 
     def location(self, item):
         return reverse(item)
@@ -40,4 +40,12 @@ class BookSitemap(PublicSitemap):
     # Notes can change independently of Book.updated_at, so omit lastmod.
 
 
-sitemaps = {"pages": PageSitemap, "posts": PostSitemap, "books": BookSitemap}
+class VocabularySitemap(PublicSitemap):
+    def items(self):
+        return VocabularyNote.objects.filter(status='published').only('slug', 'updated_at').order_by('pk')
+
+    def lastmod(self, obj):
+        return obj.updated_at
+
+
+sitemaps = {"pages": PageSitemap, "posts": PostSitemap, "books": BookSitemap, "vocabulary": VocabularySitemap}

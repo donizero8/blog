@@ -1,0 +1,31 @@
+[data-vocabulary-import] {max-width: 760px; min-width: 0;}
+[data-vocabulary-import] select {width:100%; max-width:100%; white-space:normal; margin:8px 0;}
+[data-vocabulary-import] button.button {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--button-bg);
+  color: var(--button-fg);
+  font: inherit;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  cursor: pointer;
+}
+[data-vocabulary-import] button.button:hover:not(:disabled),
+[data-vocabulary-import] button.button:active:not(:disabled) {
+  background: var(--button-hover-bg);
+}
+[data-vocabulary-import] button.button:focus-visible {
+  outline: 2px solid var(--body-fg);
+  outline-offset: 3px;
+}
+[data-vocabulary-import] button.button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+[data-vocabulary-import] [hidden] {display:none;}
+.model-vocabularynote #id_word, .model-vocabularynote #id_slug, .model-vocabularynote textarea {box-sizing:border-box; width:min(100%,760px);}

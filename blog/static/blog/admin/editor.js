@@ -30,6 +30,11 @@ document.addEventListener("DOMContentLoaded", () => {
     function normalizedHtml() {
       if (sourceMode) return textarea.value;
       const clone = canvas.cloneNode(true);
+      clone.querySelectorAll('[data-vocabulary-block]').forEach(block => {
+        const marker = document.createElement('p');
+        marker.dataset.vocabularyId = block.dataset.vocabularyBlock;
+        block.replaceWith(marker);
+      });
       clone.querySelectorAll("[data-video-block]").forEach((block) => {
         const frame = block.querySelector("iframe.youtube-embed");
         if (frame) block.replaceWith(frame);
@@ -164,6 +169,108 @@ document.addEventListener("DOMContentLoaded", () => {
     canvas.addEventListener("blur", sync);
     window.addEventListener("pagehide", persistLocalDraft);
 
+
+    const vocabularyButton = wrapper.querySelector('[data-vocabulary]');
+    let vocabularyDialog, replacingVocabulary = null, vocabularySearch;
+    let vocabularyRequest = 0;
+    async function vocabularyData(params) {
+      const response = await fetch(wrapper.dataset.vocabularyUrl + '?' + new URLSearchParams(params), {signal:AbortSignal.timeout(10000)});
+      if (!response.ok) throw Error('Vocabulary tidak dapat dimuat. Periksa izin Anda.');
+      return response.json();
+    }
+    function enhanceVocabulary() {
+      if (!vocabularyButton) return;
+      const blocks = [];
+      canvas.querySelectorAll('p[data-vocabulary-id]').forEach(marker => {
+        if (marker.closest('pre,code') || !/^[1-9][0-9]{0,17}$/.test(marker.dataset.vocabularyId)) return;
+        const block = document.createElement('div');
+        block.dataset.vocabularyBlock = marker.dataset.vocabularyId;
+        block.className = 'medium-vocabulary-block'; block.contentEditable = 'false';
+        const title = document.createElement('strong'); title.dataset.vocabularyTitle = ''; title.textContent = 'Memuat vocabulary…';
+        const definition = document.createElement('p'); definition.dataset.vocabularyDefinition = '';
+        const actions = document.createElement('div');
+        for (const [action, label] of [['replace','Ganti vocabulary'], ['after','Tulis setelah kartu'], ['remove','Hapus sisipan']]) {
+          const button = document.createElement('button'); button.type = 'button'; button.dataset.vocabularyAction = action; button.textContent = label; actions.append(button);
+        }
+        block.append(title, definition, actions); marker.replaceWith(block); blocks.push(block);
+      });
+      if (!blocks.length) return;
+      // Chunk limits match the staff-only endpoint; repeated IDs are fetched once.
+      const ids = [...new Set(blocks.map(block => block.dataset.vocabularyBlock))];
+      for (let start = 0; start < ids.length; start += 100) {
+        const chunk = ids.slice(start, start + 100);
+        vocabularyData({ids:chunk.join(',')}).then(data => {
+          const notes = new Map(data.notes.map(note => [String(note.id), note]));
+          blocks.filter(block => chunk.includes(block.dataset.vocabularyBlock)).forEach(block => {
+            if (!canvas.contains(block)) return;
+            const note = notes.get(block.dataset.vocabularyBlock);
+            block.querySelector('[data-vocabulary-title]').textContent = note ? `${note.word} · ${note.part_of_speech}${note.status === 'published' ? '' : ' — Draf (tidak tampil di publik)'}` : 'Catatan tidak tersedia';
+            block.querySelector('[data-vocabulary-definition]').textContent = note?.definition || '';
+          });
+        }).catch(() => blocks.forEach(block => { block.querySelector('[data-vocabulary-title]').textContent = 'Pratinjau tidak tersedia; referensi tetap tersimpan.'; }));
+      }
+    }
+    function closeVocabulary() {
+      vocabularyRequest++;
+      vocabularyDialog.close(); canvas.focus({preventScroll:true}); restoreSelection();
+    }
+    async function searchVocabulary() {
+      const request = ++vocabularyRequest;
+      const status = vocabularyDialog.querySelector('[data-vocabulary-status]');
+      const results = vocabularyDialog.querySelector('[data-vocabulary-results]');
+      results.replaceChildren(); status.textContent = 'Memuat…';
+      try {
+        const data = await vocabularyData({q:vocabularySearch.value});
+        if (request !== vocabularyRequest || !vocabularyDialog.open) return;
+        status.textContent = data.notes.length ? 'Pilih catatan. Draf tidak ditampilkan pada artikel publik.' : 'Belum ada catatan yang cocok. Buat catatan di menu Vocabulary terlebih dahulu.';
+        data.notes.forEach(note => {
+          const button = document.createElement('button'); button.type = 'button';
+          button.dataset.vocabularyPick = String(note.id);
+          button.textContent = `${note.word} (${note.part_of_speech})${note.status === 'published' ? '' : ' — Draf'}: ${note.definition}`;
+          button.addEventListener('click', () => {
+            closeVocabulary();
+            const marker = document.createElement('p'); marker.dataset.vocabularyId = note.id;
+            if (replacingVocabulary && canvas.contains(replacingVocabulary)) replacingVocabulary.replaceWith(marker);
+            else {
+              let block = selectionElement();
+              while (block && block !== canvas && block.parentElement !== canvas) block = block.parentElement;
+              if (block && block !== canvas) block.after(marker); else canvas.append(marker);
+            }
+            const paragraph = document.createElement('p'); paragraph.append(document.createElement('br')); marker.after(paragraph);
+            enhanceVocabulary(); focusTableNode(paragraph);
+          });
+          results.append(button);
+        });
+      } catch (error) { if (request === vocabularyRequest) status.textContent = error.message; }
+    }
+    if (vocabularyButton) {
+      vocabularyDialog = document.createElement('dialog'); vocabularyDialog.className = 'medium-image-dialog medium-vocabulary-dialog';
+      vocabularyDialog.dataset.vocabularyDialog = ''; vocabularyDialog.setAttribute('aria-label','Sisipkan vocabulary');
+      vocabularyDialog.innerHTML = '<div class="medium-dialog-body"><h3>Sisipkan vocabulary</h3><label>Cari kata<input data-vocabulary-search maxlength="120"></label><button type="button" class="button" data-vocabulary-find>Cari</button><p role="status" data-vocabulary-status></p><div data-vocabulary-results></div><div class="medium-vocabulary-actions"><button type="button" class="button" data-vocabulary-cancel>Batal</button></div></div>';
+      wrapper.append(vocabularyDialog); vocabularySearch = vocabularyDialog.querySelector('[data-vocabulary-search]');
+      vocabularyButton.addEventListener('mousedown', event => { rememberSelection(); event.preventDefault(); });
+      vocabularyButton.addEventListener('click', event => {
+        prepareToolbarAction(event); replacingVocabulary = null; vocabularyDialog.showModal(); vocabularySearch.focus(); searchVocabulary();
+      });
+      vocabularyDialog.querySelector('[data-vocabulary-find]').addEventListener('click', searchVocabulary);
+      vocabularySearch.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); searchVocabulary(); } });
+      vocabularyDialog.querySelector('[data-vocabulary-cancel]').addEventListener('click', closeVocabulary);
+      vocabularyDialog.addEventListener('cancel', event => { event.preventDefault(); closeVocabulary(); });
+      canvas.addEventListener('click', event => {
+        const button = event.target.closest('[data-vocabulary-action]'); if (!button) return;
+        event.preventDefault(); const block = button.closest('[data-vocabulary-block]');
+        if (button.dataset.vocabularyAction === 'replace') {
+          rememberSelection(); replacingVocabulary = block; vocabularyDialog.showModal(); vocabularySearch.focus(); searchVocabulary(); return;
+        }
+        let paragraph = block.nextElementSibling;
+        if (!paragraph || paragraph.tagName !== 'P') { paragraph = document.createElement('p'); paragraph.append(document.createElement('br')); block.after(paragraph); }
+        if (button.dataset.vocabularyAction === 'remove') block.remove();
+        focusTableNode(paragraph);
+      });
+      enhanceVocabulary();
+      new MutationObserver(enhanceVocabulary).observe(canvas, {childList:true, subtree:true});
+    }
+
     // Parse source in an inert document; never insert executable pasted markup.
     function safeSourceHtml(html) {
       const parsed = new DOMParser().parseFromString(html, "text/html");
@@ -173,6 +280,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const tag = node.localName;
         if (!tags.has(tag)) { node.replaceWith(...node.childNodes); return; }
         const allowed = {
+          p: ["data-vocabulary-id"],
           td: ["colspan", "rowspan"], th: ["colspan", "rowspan"],
           a: ["href", "title", "target", "rel", "class"],
           span: ["class"], img: ["src", "alt", "class", "loading", "width", "height", "referrerpolicy"],
@@ -181,6 +289,7 @@ document.addEventListener("DOMContentLoaded", () => {
         for (const attr of [...node.attributes]) {
           if (!allowed.includes(attr.name)) node.removeAttribute(attr.name);
         }
+        if (tag === 'p' && node.hasAttribute('data-vocabulary-id') && !/^[1-9][0-9]{0,17}$/.test(node.dataset.vocabularyId)) node.removeAttribute('data-vocabulary-id');
         if (tag === 'td' || tag === 'th') {
           for (const [attr, max] of [['colspan', 10], ['rowspan', 20]]) {
             const value = node.getAttribute(attr);
@@ -218,6 +327,7 @@ document.addEventListener("DOMContentLoaded", () => {
         sourceMode = false;
         savedRange = null;
         enhanceVideos();
+        enhanceVocabulary();
         sync();
       }
       wrapper.classList.toggle("is-source-mode", sourceMode);

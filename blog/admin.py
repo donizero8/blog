@@ -261,3 +261,80 @@ def dashboard_index(request, extra_context=None):
 
 
 admin.site.index = dashboard_index
+
+
+from django import forms
+from django.utils import timezone
+from django.utils.html import format_html
+from django.urls import reverse
+from .models import VocabularyNote
+from .vocabulary import dictionary_lookup
+
+
+class VocabularyAdminForm(forms.ModelForm):
+    fetched_at = forms.DateTimeField(required=False, widget=forms.HiddenInput())
+
+    class Meta:
+        model = VocabularyNote
+        fields = '__all__'
+        widgets = {'fetched_at': forms.HiddenInput(), 'definition': forms.Textarea(attrs={'rows': 4}), 'example': forms.Textarea(attrs={'rows': 3})}
+
+
+@admin.register(VocabularyNote)
+class VocabularyNoteAdmin(admin.ModelAdmin):
+    form = VocabularyAdminForm
+    list_display = ('word', 'part_of_speech', 'status', 'updated_at')
+    list_filter = ('status', 'part_of_speech')
+    search_fields = ('word', 'definition')
+    prepopulated_fields = {'slug': ('word',)}
+    readonly_fields = ('import_controls', 'created_at', 'updated_at')
+    fieldsets = (
+        (None, {'fields': ('word', 'import_controls', 'slug', 'part_of_speech', 'definition', 'example', 'countability', 'status', 'fetched_at')}),
+        ('Pelafalan dan sumber', {'fields': ('phonetics', 'sources', 'license_name', 'license_url')}),
+        ('Informasi', {'fields': ('created_at', 'updated_at'), 'classes': ('collapse',)}),
+    )
+
+    class Media:
+        js = ('blog/admin/vocabulary.js',)
+        css = {'all': ('blog/admin/vocabulary.css',)}
+
+    def save_model(self, request, obj, form, change):
+        from .vocabulary_audio import cache_note_audio
+        failures = cache_note_audio(obj)
+        super().save_model(request, obj, form, change)
+        if failures:
+            self.message_user(request, 'Sebagian audio gagal diunduh. Catatan tetap disimpan; simpan ulang untuk mencoba lagi.', level='warning')
+
+    @admin.display(description='Ambil definisi')
+    def import_controls(self, obj=None):
+        return format_html('<div data-vocabulary-import data-url="{}"><button type="button" class="button" data-fetch-word>Ambil dari API</button><p role="status" data-import-status></p><label>Makna<select data-meaning hidden></select></label><button type="button" class="button" data-apply-meaning hidden>Gunakan makna ini</button><p>Pratinjau lalu pilih makna. Penerapan mengganti definisi, contoh, pelafalan, dan sumber pada form ini; simpan untuk menerbitkan perubahan.</p></div>', reverse('admin:blog_vocabularynote_lookup'))
+
+    def get_urls(self):
+        return [
+            path('lookup/', self.admin_site.admin_view(self.lookup), name='blog_vocabularynote_lookup'),
+            path('select/', self.admin_site.admin_view(self.select_notes), name='blog_vocabularynote_select'),
+        ] + super().get_urls()
+
+    def lookup(self, request):
+        if not (self.has_add_permission(request) or self.has_change_permission(request)):
+            return JsonResponse({'error': 'Anda tidak memiliki izin mengelola vocabulary.'}, status=403)
+        if request.method != 'POST':
+            return HttpResponseNotAllowed(['POST'])
+        try:
+            options = dictionary_lookup(request.POST.get('word', ''))
+        except ValueError as exc:
+            return JsonResponse({'error': str(exc)}, status=400)
+        return JsonResponse({'options': options, 'fetched_at': timezone.now().isoformat()})
+
+    def select_notes(self, request):
+        if not self.has_view_permission(request):
+            return JsonResponse({'error': 'Anda tidak memiliki izin melihat vocabulary.'}, status=403)
+        if request.method != 'GET':
+            return HttpResponseNotAllowed(['GET'])
+        notes = VocabularyNote.objects.all()
+        if 'ids' in request.GET:
+            ids = request.GET['ids'].split(',')[:100]
+            notes = notes.filter(pk__in=[int(pk) for pk in ids if pk.isascii() and pk.isdigit() and 0 < len(pk) <= 18])
+        else:
+            notes = notes.filter(word__icontains=request.GET.get('q', '')[:120])
+        return JsonResponse({'notes': [{'id': n.pk, 'word': n.word, 'definition': n.definition, 'part_of_speech': n.part_of_speech, 'status': n.status} for n in notes[:100]]})

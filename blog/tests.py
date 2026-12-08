@@ -794,9 +794,9 @@ class SitemapTests(TestCase):
             _, _, _, urls = self.sitemap_locations()
         self.assertEqual(set(urls), {
             'https://donysnotebook.page/', 'https://donysnotebook.page/library/',
-            'https://donysnotebook.page/reading/',
+            'https://donysnotebook.page/reading/', 'https://donysnotebook.page/vocabulary/',
         })
-        self.assertEqual(len(urls), 3)
+        self.assertEqual(len(urls), 4)
 
     def test_published_posts_books_and_status_transitions(self):
         user = get_user_model().objects.create_user(username='sitemap-author')
@@ -811,7 +811,7 @@ class SitemapTests(TestCase):
             post.status = Post.Status.PUBLISHED
             post.save()
             _, root, ns, urls = self.sitemap_locations()
-            self.assertEqual(len(urls), 5)
+            self.assertEqual(len(urls), 6)
             post_url = 'https://example.org' + post.get_absolute_url()
             self.assertIn(post_url, urls)
             entry = next(node for node in root.findall('s:url', ns) if node.find('s:loc', ns).text == post_url)
@@ -823,7 +823,7 @@ class SitemapTests(TestCase):
             post.save()
             book.delete()
             _, _, _, urls = self.sitemap_locations()
-            self.assertEqual(len(urls), 3)
+            self.assertEqual(len(urls), 4)
 
     def test_robots_advertises_sitemap_using_public_origin(self):
         with self.settings(SITE_URL='https://example.org/'):

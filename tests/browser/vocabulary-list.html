@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>Vocabulary index layout</title>
+<h1>Vocabulary layout regression</h1><p id="result">Running…</p>
+<script>
+(async () => {
+  let passed = 0;
+  for (const width of [390, 880, 1280]) for (const theme of ['light', 'dark']) {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = `width:${width}px;height:700px;border:0;display:block`;
+    const loaded = new Promise(resolve => frame.onload = resolve);
+    frame.srcdoc = `<html data-theme="${theme}"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="http://localhost:8001/static/blog/site.css">
+<main class="container site-grid"><div class="content-column"><section class="hero"><h1>Vocabulary</h1><p>Words and meanings from my English learning notes.</p></section>
+<form class="vocabulary-search"><label class="sr-only" for="q">Find a word</label><div class="vocabulary-search-field"><input id="q" type="search" value="humility"></div><button class="load-more">Search</button></form>
+<div class="vocabulary-list"><article class="post-card"><h2><a href="#">humility</a></h2><div class="tag-list"><span>noun</span></div><p>${'https://example.com/very-long-word'.repeat(30)}</p></article></div><nav class="vocabulary-pagination"><a class="load-more" href="#">Previous</a><span class="meta">Page 2 of 3</span><a class="load-more" href="#">Next</a></nav></div><aside>Profile sidebar</aside></main></html>`;
+    document.body.append(frame); await loaded;
+    const doc = frame.contentDocument, win = frame.contentWindow;
+    if (doc.documentElement.scrollWidth > width) throw Error(`${width}/${theme}: overflow`);
+    for (const el of doc.querySelectorAll('input,button,.vocabulary-pagination a')) {
+      const rect = el.getBoundingClientRect();
+      if (rect.left < 0 || rect.right > width || rect.height < 40) throw Error(`${width}/${theme}: clipped/small control`);
+    }
+    if (!win.getComputedStyle(doc.querySelector('h1')).fontFamily.includes('Georgia')) throw Error('Shared heading style missing');
+    if (win.getComputedStyle(doc.querySelector('h2 a')).textDecorationLine !== 'none') throw Error('Default link styling');
+    passed++;
+  }
+  document.querySelector('#result').textContent = `${passed} passed, 0 failed`;
+})().catch(error => document.querySelector('#result').textContent = `FAIL: ${error.message}`);
+</script>

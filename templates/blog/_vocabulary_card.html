@@ -1,0 +1,19 @@
+{% load editor_content %}
+<section class="vocabulary-card" lang="en" aria-label="Vocabulary: {{ note.word }}">
+  <p class="vocabulary-eyebrow">Vocabulary note</p>
+  {% if embedded %}<h2><a href="{{ note.get_absolute_url }}">{{ note.word }}</a></h2>{% else %}<h1>{{ note.word }}</h1>{% endif %}
+  <p class="vocabulary-type">{{ note.part_of_speech }}{% if note.countability %} · {{ note.get_countability_display }}{% endif %}</p>
+  {% for sound in note.phonetics %}{% if sound.text or sound.audio %}
+  <div class="vocabulary-pronunciation">
+    {% if sound.audio or sound.local_audio %}<button type="button" data-vocabulary-play aria-label="Play {{ note.word }} pronunciation {{ sound.accent }} {{ forloop.counter }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5V4ZM15 8q4 4 0 8M18 4q8 8 0 16"/></svg></button><audio preload="none" src="{{ sound|vocabulary_audio_url }}"></audio>{% endif %}
+    <span>{% if sound.accent %}<strong>{{ sound.accent }}</strong> {% endif %}{{ sound.text }}</span>
+    <small data-audio-status role="status"></small>
+  </div>{% endif %}{% endfor %}
+  <div class="vocabulary-meaning"><h3>Definition</h3><p>{{ note.definition }}</p>
+  {% if note.example %}<h3>Example sentence</h3><p class="vocabulary-example">{{ note.example }}</p>{% endif %}</div>
+  {% if note.sources or note.license_name or note.phonetics %}<footer class="vocabulary-sources">
+    {% for url in note.sources %}<a href="{{ url }}" rel="noopener noreferrer" target="_blank">Dictionary source ↗</a>{% endfor %}
+    {% if note.license_url %}<a href="{{ note.license_url }}" rel="noopener noreferrer" target="_blank">{{ note.license_name|default:'Text license' }}</a>{% elif note.license_name %}<span>{{ note.license_name }}</span>{% endif %}
+    {% for sound in note.phonetics %}{% if sound.audio_credit %}<span>{{ sound.audio_credit }}</span>{% endif %}{% if sound.source_url %}<a href="{{ sound.source_url }}" rel="noopener noreferrer" target="_blank">Audio source {{ sound.accent }} ↗</a>{% endif %}{% if sound.license_url %}<a href="{{ sound.license_url }}" rel="noopener noreferrer" target="_blank">{{ sound.license_name|default:'Audio license' }}</a>{% endif %}{% endfor %}
+  </footer>{% endif %}
+</section>

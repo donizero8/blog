@@ -79,3 +79,27 @@ Verifikasi keyboard nyata: isi dua sel dengan Tab, Shift+Tab kembali, gabung
 ke kanan melalui dialog, lalu Tab ke sel berikutnya dan Esc ke paragraf.
 Hasil verifikasi: 105 tes editor dan 9 tes layout lulus; alur keyboard lulus
 pada editor utama, catatan lama, dan inline baru tanpa menyimpan form pengguna.
+
+## Vocabulary
+
+The editor suite checks insertion, replacement, removal, source HTML roundtrip,
+missing/draft references, and isolation from book note editors. For isolated
+Compose projects set `EDITOR_COMPOSE_ARGS` to the Compose project/env/file flags
+and optionally `EDITOR_TEST_PORT` (default 8765).
+
+Manual verification: in vocabulary admin, enter a word, fetch API meanings,
+choose one, apply and save. Verify fetching alone does not overwrite edits.
+In the editor fixture insert a vocabulary with Enter, choose “Tulis setelah
+kartu”, and type text/Enter: the text must remain outside the saved reference.
+Check public list/detail and embedded cards at mobile and desktop widths.
+Use an isolated preview database for admin save checks.
+
+Vocabulary import button styling: serve this folder with `python3 -m http.server
+8766 --bind 127.0.0.1 --directory tests/browser` and open
+`http://localhost:8766/vocabulary-buttons.html`. Uses the isolated preview's
+built CSS on port 8001; checks both buttons, hidden/disabled states, light/dark
+and 390/880/1280 widths (6 cases). Also inspect hover and keyboard focus manually.
+
+Vocabulary index: open `/vocabulary-list.html` on the same fixture server. Tests
+shared typography/link styling, search and pagination controls, and long URL
+wrapping at 390/880/1280 in light/dark mode (6 cases), using port 8001 CSS.

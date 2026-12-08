@@ -151,3 +151,36 @@ html[data-theme="dark"] .medium-draft-status.is-warning { color: #ff8a80; }
 .medium-canvas th, .medium-canvas td { min-width: 0; border: 1px solid #aaa; padding: 8px; vertical-align: top; overflow-wrap: anywhere; }
 .medium-canvas th { background: var(--darkened-bg, #f2f2f2); font-weight: bold; }
 .medium-canvas td > *, .medium-canvas th > * { max-width: 100%; }
+
+.medium-vocabulary-block {border:1px solid #a3b7ad;border-radius:12px;padding:20px;margin:18px 0;background:var(--body-bg,#fff);color:var(--body-fg,#333);font:16px/1.5 system-ui;overflow-wrap:anywhere;}
+.medium-vocabulary-block button {font:13px system-ui;padding:8px;margin:4px;cursor:pointer;}
+[data-vocabulary-results] {max-height:45vh;overflow:auto;margin:12px 0;}
+[data-vocabulary-results] button {display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:12px;margin-bottom:8px;cursor:pointer;}
+
+/* Use Django admin theme tokens for the vocabulary picker. */
+html .medium-image-dialog.medium-vocabulary-dialog {
+  box-sizing: border-box;
+  width: min(92vw, 560px);
+  max-height: 88vh;
+  overflow: auto;
+  border: 1px solid var(--border-color, #ccc);
+  border-radius: 8px;
+  background: var(--body-bg, #fff);
+  color: var(--body-fg, #333);
+  font: 14px/1.5 var(--font-family-primary, system-ui, sans-serif);
+}
+.medium-vocabulary-dialog .medium-dialog-body { min-width: 0; gap: 14px; padding: 24px; }
+.medium-vocabulary-dialog h3 { margin: 0; padding: 0 0 14px; border-bottom: 1px solid var(--hairline-color, #e8e8e8); color: inherit; font: 600 18px/1.4 var(--font-family-primary, system-ui, sans-serif); }
+html .medium-vocabulary-dialog .medium-dialog-body label { display: grid; float: none; width: 100%; padding: 0; color: inherit; font-size: 14px; }
+html .medium-image-dialog.medium-vocabulary-dialog input { display: block; width: 100%; max-width: 100%; min-width: 0; min-height: 42px; border-radius: 4px; border-color: var(--border-color, #ccc); background: var(--body-bg, #fff); color: var(--body-fg, #333); }
+.medium-vocabulary-dialog button { box-sizing: border-box; min-height: 40px; border: 0; border-radius: 4px; padding: 10px 15px; font: inherit; cursor: pointer; }
+.medium-vocabulary-dialog button.button { background: var(--button-bg, #417690); color: var(--button-fg, #fff); }
+.medium-vocabulary-dialog button.button:hover { background: var(--button-hover-bg, #205067); }
+.medium-vocabulary-dialog [data-vocabulary-find] { justify-self: start; }
+.medium-vocabulary-dialog [data-vocabulary-status] { margin: 0; color: var(--body-quiet-color, #666); font-size: 13px; overflow-wrap: anywhere; }
+.medium-vocabulary-dialog [data-vocabulary-results] { margin: 0; max-height: 32vh; }
+.medium-vocabulary-dialog [data-vocabulary-results] button { margin: 0 0 8px; border: 1px solid var(--border-color, #ccc); background: var(--darkened-bg, #f8f8f8); color: var(--body-fg, #333); line-height: 1.5; }
+.medium-vocabulary-dialog [data-vocabulary-results] button:hover { border-color: var(--link-fg, #417690); background: var(--selected-row, #ffc); }
+.medium-vocabulary-actions { display: flex; justify-content: flex-end; padding-top: 14px; border-top: 1px solid var(--hairline-color, #e8e8e8); }
+.medium-vocabulary-dialog button:focus-visible, html .medium-vocabulary-dialog input:focus-visible { outline: 2px solid var(--link-fg, #417690); outline-offset: 2px; }
+@media (max-width: 520px) { .medium-vocabulary-dialog .medium-dialog-body { padding: 18px; } }
