@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Book note border regression</title>
+<h1>Book note border regression</h1><p id="result">Running…</p>
+<script>
+(async () => {
+  let passed = 0;
+  for (const width of [390, 1008, 1280]) {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = `width:${width}px;height:250px;border:0;display:block`;
+    const loaded = new Promise(resolve => frame.onload = resolve);
+    frame.srcdoc = `<link rel="stylesheet" href="http://localhost:8000/static/blog/site.css"><main class="container"><div class="journal-notes"><article><h3>Chapter 5</h3><div class="journal-copy"><p>${'https://example.com/long-note-'.repeat(15)}</p></div></article><article><h3>Chapter 8</h3><p>Another note</p></article></div></main>`;
+    document.body.append(frame); await loaded;
+    const doc = frame.contentDocument;
+    for (const note of doc.querySelectorAll('.journal-notes article')) {
+      const style = frame.contentWindow.getComputedStyle(note);
+      if (style.borderLeftWidth !== '0px' || style.paddingLeft !== '0px') throw Error(`Left border/indent remains at ${width}`);
+      passed++;
+    }
+    if (doc.documentElement.scrollWidth > width) throw Error(`Overflow at ${width}`);
+  }
+  document.querySelector('#result').textContent = `${passed} passed, 0 failed`;
+})().catch(error => document.querySelector('#result').textContent = `FAIL: ${error.message}`);
+</script>

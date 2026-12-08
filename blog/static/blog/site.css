@@ -234,11 +234,11 @@ body { min-height: 100vh; margin: 0; color: var(--ink); background: var(--page);
 .journal-copy .article-image.image-large { width: 100%; }
 .lesson-list { margin: 0; padding-left: 22px; font: 17px/1.8 Georgia, serif; }
 .journal-notes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
-.journal-notes article { min-width: 0; overflow-wrap: anywhere; padding-left: 20px; border-left: 3px solid var(--line); }
+.journal-notes article { min-width: 0; overflow-wrap: anywhere; padding-left: 0; border-left: 0; }
 .journal-notes h3 { margin: 0 0 8px; font: 700 19px Georgia, serif; }
 .private-notes-preview { position: relative; min-height: 220px; overflow: hidden; border-radius: 10px; }
 .private-notes-blur { display: grid; gap: 28px; padding: 12px 6px; filter: blur(7px); opacity: .55; user-select: none; pointer-events: none; }
-.private-notes-blur article { display: grid; gap: 12px; padding-left: 20px; border-left: 3px solid var(--line); }
+.private-notes-blur article { display: grid; gap: 12px; padding-left: 0; border-left: 0; }
 .private-note-heading, .private-note-line { display: block; height: 18px; border-radius: 999px; background: var(--muted); }
 .private-note-heading { width: 28%; height: 23px; background: var(--ink); }
 .private-note-line { width: 92%; }
