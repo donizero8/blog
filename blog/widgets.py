@@ -11,13 +11,15 @@ class BookCoverWidget(forms.ClearableFileInput):
 class MediumEditorWidget(forms.Textarea):
     template_name = "blog/admin/widgets/medium_editor.html"
 
-    def __init__(self, attrs=None, variant="default"):
+    def __init__(self, attrs=None, variant="default", vocabulary=False):
         super().__init__(attrs)
         self.variant = variant
+        self.vocabulary = vocabulary
 
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
         context["widget"]["variant"] = self.variant
+        context["widget"]["vocabulary"] = self.vocabulary
         return context
 
     class Media:

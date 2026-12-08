@@ -45,6 +45,7 @@ def sanitize_editor_html(value):
         value,
         tags=ALLOWED_TAGS,
         attributes={
+            "p": lambda tag, name, value: name == "data-vocabulary-id" and bool(re.fullmatch(r"[1-9][0-9]{0,17}", value)),
             "a": anchor_attributes,
             "span": span_attributes,
             "img": ["src", "alt", "class", "loading", "width", "height", "referrerpolicy"],
@@ -111,7 +112,7 @@ class PostAdminForm(forms.ModelForm):
     class Meta:
         model = Post
         exclude = ("tags",)
-        widgets = {"body": MediumEditorWidget()}
+        widgets = {"body": MediumEditorWidget(vocabulary=True)}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

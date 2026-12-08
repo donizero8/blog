@@ -136,3 +136,19 @@ def robots(request):
         f"User-agent: *\nDisallow: /admin/\nSitemap: {sitemap_url}\n",
         content_type="text/plain",
     )
+
+
+def vocabulary_list(request):
+    from .models import VocabularyNote
+    notes = VocabularyNote.objects.filter(status='published')
+    query = ' '.join(request.GET.get('q', '').split())[:120]
+    if query:
+        notes = notes.filter(word__icontains=query)
+    page = Paginator(notes, 20).get_page(request.GET.get('page'))
+    return render(request, 'blog/vocabulary_list.html', {'page': page, 'query': query})
+
+
+def vocabulary_detail(request, slug):
+    from .models import VocabularyNote
+    note = get_object_or_404(VocabularyNote, slug=slug, status='published')
+    return render(request, 'blog/vocabulary_detail.html', {'note': note, **detail_metadata(note, note.definition)})

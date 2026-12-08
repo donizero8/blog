@@ -4,6 +4,8 @@ from . import views
 
 app_name = "blog"
 urlpatterns = [
+    path("vocabulary/", views.vocabulary_list, name="vocabulary_list"),
+    path("vocabulary/<slug:slug>/", views.vocabulary_detail, name="vocabulary_detail"),
     path("", views.post_list, name="list"),
     path("search/", views.search, name="search"),
     path("reading/", views.reading_timeline, name="reading_timeline"),

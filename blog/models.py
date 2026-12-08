@@ -236,3 +236,45 @@ class Comment(models.Model):
 
     def __str__(self):
         return f"{self.name} di {self.post}"
+
+
+class VocabularyNote(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = 'draft', 'Draf'
+        PUBLISHED = 'published', 'Terbit'
+
+    word = models.CharField('kata', max_length=120)
+    slug = models.SlugField(max_length=160, unique=True)
+    part_of_speech = models.CharField('jenis kata', max_length=100)
+    definition = models.TextField('definisi', max_length=3000)
+    example = models.TextField('contoh kalimat', max_length=3000, blank=True)
+    countability = models.CharField('countability', max_length=30, blank=True, choices=[('countable', 'Countable'), ('uncountable', 'Uncountable'), ('both', 'Countable / Uncountable')])
+    phonetics = models.JSONField('pelafalan', default=list, blank=True)
+    sources = models.JSONField('URL sumber', default=list, blank=True)
+    license_name = models.CharField('lisensi teks', max_length=200, blank=True)
+    license_url = models.URLField('URL lisensi', max_length=2000, blank=True)
+    fetched_at = models.DateTimeField('waktu pengambilan API', null=True, blank=True)
+    status = models.CharField('status', max_length=10, choices=Status.choices, default=Status.DRAFT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['word', 'pk']
+        verbose_name = 'vocabulary note'
+        verbose_name_plural = 'vocabulary notes'
+
+    def clean(self):
+        from .vocabulary import https_url, validate_phonetics, validate_sources
+        super().clean()
+        validate_phonetics(self.phonetics)
+        validate_sources(self.sources)
+        if self.license_url and not https_url(self.license_url):
+            raise ValidationError({'license_url': 'URL lisensi harus HTTPS.'})
+        if not self.word.strip() or not self.definition.strip() or not self.part_of_speech.strip():
+            raise ValidationError('Kata, jenis kata, dan definisi wajib diisi.')
+
+    def __str__(self):
+        return f'{self.word} ({self.part_of_speech})'
+
+    def get_absolute_url(self):
+        return reverse('blog:vocabulary_detail', kwargs={'slug': self.slug})

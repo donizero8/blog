@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Vocabulary — Dony’s Notebook{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Vocabulary</h1>
+  <p>Words and meanings from my English learning notes.</p>
+</section>
+<form method="get" class="vocabulary-search" role="search" aria-label="Vocabulary search">
+  <label class="sr-only" for="vocabulary-search">Find a word</label>
+  <div class="vocabulary-search-field">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+    <input id="vocabulary-search" name="q" value="{{ query }}" placeholder="Find a word…" maxlength="120" type="search">
+  </div>
+  <button class="load-more" type="submit">Search</button>
+</form>
+{% if query %}<p class="meta vocabulary-results">Results for “{{ query }}” · <a href="{% url 'blog:vocabulary_list' %}">Clear search</a></p>{% endif %}
+<div class="vocabulary-list">
+  {% for note in page %}
+  <article class="post-card">
+    <h2><a href="{{ note.get_absolute_url }}">{{ note.word }}</a></h2>
+    <div class="tag-list"><span>{{ note.part_of_speech }}</span></div>
+    <p>{{ note.definition|truncatechars:180 }}</p>
+  </article>
+  {% empty %}
+  <p class="empty">{% if query %}No words match your search. Try another word.{% else %}Vocabulary notes will appear here once published.{% endif %}</p>
+  {% endfor %}
+</div>
+{% if page.has_other_pages %}
+<nav class="vocabulary-pagination" aria-label="Vocabulary pages">
+  {% if page.has_previous %}<a class="load-more" href="?q={{ query|urlencode }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
+  <span class="meta">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="load-more" href="?q={{ query|urlencode }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

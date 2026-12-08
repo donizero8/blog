@@ -1,5 +1,5 @@
 {% load editor_content %}
-<div class="medium-editor medium-editor-{{ widget.variant }}" data-medium-editor>
+<div class="medium-editor medium-editor-{{ widget.variant }}" data-medium-editor{% if widget.vocabulary %} data-vocabulary-url="{% url 'admin:blog_vocabularynote_select' %}"{% endif %}>
   <div class="medium-sticky-tools">
   <div class="medium-toolbar" role="toolbar" aria-label="Format tulisan">
     <button type="button" data-block="p" title="Paragraf">P</button>
@@ -46,6 +46,7 @@
         <path d="m4 17 4.5-4.5 3.5 3 2.5-2.5L20 18"></path>
       </svg>
     </button>
+    {% if widget.vocabulary %}<button type="button" data-vocabulary title="Sisipkan vocabulary" aria-label="Sisipkan vocabulary">Aa</button>{% endif %}
     <button type="button" data-html-toggle aria-pressed="false" title="Edit kode HTML">HTML</button>
   </div>
   <div class="medium-image-controls" data-image-controls hidden aria-label="Ukuran gambar">

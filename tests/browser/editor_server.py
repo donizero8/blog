@@ -6,13 +6,17 @@ a browser. No database writes, login, browser driver, or npm packages required.
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import subprocess
+import os
+import shlex
+import json
+from urllib.parse import urlsplit, parse_qs
 
 ROOT = Path(__file__).resolve().parents[2]
 widgets = subprocess.check_output([
-    "docker", "compose", "exec", "-T", "web", "python", "manage.py", "shell", "-c",
+    "docker", "compose", *shlex.split(os.getenv("EDITOR_COMPOSE_ARGS", "")), "exec", "-T", "web", "python", "manage.py", "shell", "-c",
     "from blog.widgets import MediumEditorWidget; "
     "print('<form id=fixture>' + "
-    "MediumEditorWidget().render('thoughts', '<p>Alpha beta</p>') + "
+    "MediumEditorWidget(vocabulary=True).render('thoughts', '<p>Alpha beta</p>') + "
     "MediumEditorWidget(variant='compact').render('notes-0-body', '<p>Alpha beta</p>') + "
     "'<div class=empty-form>' + "
     "MediumEditorWidget(variant='compact').render('notes-__prefix__-body', '') + "
@@ -23,6 +27,16 @@ widgets = widgets[widgets.index('<form'):]
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        parsed = urlsplit(self.path)
+        if parsed.path == '/admin/blog/vocabularynote/select/':
+            query = parse_qs(parsed.query)
+            notes = [dict(id=42, word='humility', part_of_speech='noun', definition='A modest view.', status='published'), dict(id=43, word='thyself', part_of_speech='pronoun', definition='Yourself.', status='draft')]
+            if 'ids' in query:
+                notes = [n for n in notes if str(n['id']) in query['ids'][0].split(',')]
+            elif 'q' in query:
+                notes = [n for n in notes if query['q'][0].lower() in n['word']]
+            body = json.dumps({'notes':notes}).encode()
+            self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(body); return
         assets = {
             '/editor.css': ROOT / 'blog/static/blog/admin/editor.css',
             '/editor.js': ROOT / 'blog/static/blog/admin/editor.js',
@@ -55,5 +69,5 @@ for (const name of ['thoughts', 'notes-0-body', 'notes-1-body']) {
 
 
 if __name__ == '__main__':
-    print('Open http://localhost:8765/ to run editor regression tests.', flush=True)
-    HTTPServer(('127.0.0.1', 8765), Handler).serve_forever()
+    print(f"Open http://localhost:{os.getenv('EDITOR_TEST_PORT', '8765')}/ to run editor regression tests.", flush=True)
+    HTTPServer(('127.0.0.1', int(os.getenv('EDITOR_TEST_PORT', '8765'))), Handler).serve_forever()

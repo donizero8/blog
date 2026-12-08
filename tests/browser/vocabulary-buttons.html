@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>Vocabulary buttons</title>
+<h1>Vocabulary button regression</h1><p id="result">Running…</p>
+<script>
+(async () => {
+  let passed = 0;
+  for (const width of [390, 880, 1280]) for (const theme of ['light', 'dark']) {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = `width:${width}px;height:240px;border:0;display:block`;
+    const loaded = new Promise(resolve => frame.onload = resolve);
+    frame.srcdoc = `<html data-theme="${theme}"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="http://localhost:8001/static/admin/css/base.css">
+<link rel="stylesheet" href="http://localhost:8001/static/admin/css/dark_mode.css">
+<link rel="stylesheet" href="http://localhost:8001/static/blog/admin/vocabulary.css">
+<div style="padding:20px"><div data-vocabulary-import>
+<button type="button" class="button" data-fetch-word>Ambil dari API</button>
+<button type="button" class="button" data-apply-meaning hidden>Gunakan makna ini</button></div></div></html>`;
+    document.body.append(frame); await loaded;
+    const doc = frame.contentDocument, win = frame.contentWindow;
+    const button = doc.querySelector('[data-fetch-word]'), apply = doc.querySelector('[data-apply-meaning]');
+    const style = win.getComputedStyle(button), rect = button.getBoundingClientRect();
+    if (rect.height < 40 || rect.right > width || style.borderRadius !== '4px' || style.backgroundColor === 'rgba(0, 0, 0, 0)' || win.getComputedStyle(apply).display !== 'none') throw Error(`${width}/${theme}: button style or layout`);
+    button.disabled = true;
+    if (Number(win.getComputedStyle(button).opacity) >= 1) throw Error('Disabled state missing');
+    button.disabled = false; apply.hidden = false;
+    if (win.getComputedStyle(apply).backgroundColor !== style.backgroundColor || doc.documentElement.scrollWidth > width) throw Error('Apply button/overflow');
+    passed++;
+  }
+  document.querySelector('#result').textContent = `${passed} passed, 0 failed`;
+})().catch(error => document.querySelector('#result').textContent = `FAIL: ${error.message}`);
+</script>

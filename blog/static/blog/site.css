@@ -297,3 +297,32 @@ body { min-height: 100vh; margin: 0; color: var(--ink); background: var(--page);
 :is(.article-body, .journal-copy) th, :is(.article-body, .journal-copy) td { border: 1px solid var(--line); padding: 8px; vertical-align: top; overflow-wrap: anywhere; }
 :is(.article-body, .journal-copy) th { background: var(--code-inline); font-weight: bold; }
 :is(.article-body, .journal-copy) td > *, :is(.article-body, .journal-copy) th > * { max-width: 100%; }
+
+/* Shared vocabulary cards: detail pages and article embeds. */
+.vocabulary-card {border:1px solid var(--border,#dedede); border-radius:20px; padding:clamp(18px,4vw,34px); margin:28px 0; overflow-wrap:anywhere; font-family:Arial,sans-serif; font-size:18px; line-height:1.6;}
+.vocabulary-card .vocabulary-eyebrow {font-size:14px; text-transform:uppercase; color:var(--muted,#777); margin:0 0 18px; letter-spacing:.06em;}
+.vocabulary-card h1,.vocabulary-card h2 {font-family:inherit; font-size:clamp(28px,5vw,40px); line-height:1.2; margin:0 0 18px;}
+.vocabulary-card h2 a {color:inherit; text-decoration:none;}
+.vocabulary-card h3 {font-family:inherit; font-size:21px; margin:20px 0 12px;}
+.vocabulary-card p {margin:12px 0; font-size:inherit;}
+.vocabulary-type {color:var(--muted,#777);}
+.vocabulary-pronunciation {display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:16px 0;}
+.vocabulary-pronunciation button {background:transparent; border:1px solid transparent; color:inherit; padding:8px; cursor:pointer; border-radius:8px;}
+.vocabulary-pronunciation button:focus-visible {outline:2px solid #137c55;}
+.vocabulary-pronunciation svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;}
+.vocabulary-meaning {border-top:1px solid var(--border,#ddd); margin-top:28px; padding-top:12px;}
+.vocabulary-example {font-style:italic;}
+.vocabulary-sources {border-top:1px solid var(--border,#ddd); margin-top:28px; padding-top:18px; display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px;}
+/* Vocabulary index uses the shared hero, post cards and pill actions. */
+.vocabulary-search {display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:28px 0 18px;}
+.vocabulary-search-field {display:flex; flex:1 1 180px; min-width:0; align-items:center; gap:10px; padding:0 16px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--muted);}
+.vocabulary-search-field:focus-within {border-color:var(--green); outline:2px solid var(--green); outline-offset:2px;}
+.vocabulary-search-field svg {width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7;}
+.vocabulary-search input {width:100%; min-width:0; min-height:44px; padding:10px 0; border:0; outline:0; background:transparent; color:var(--ink); font:14px system-ui,sans-serif;}
+.vocabulary-search input::placeholder {color:var(--muted); opacity:1;}
+.vocabulary-search button {font-family:inherit; cursor:pointer; min-height:44px;}
+.vocabulary-results, .vocabulary-list {overflow-wrap:anywhere;}
+.vocabulary-results a {color:var(--green); text-underline-offset:3px;}
+.vocabulary-list h2 a:hover {color:var(--green);}
+.vocabulary-list h2 a:focus-visible {outline:2px solid var(--green); outline-offset:4px; border-radius:2px;}
+.vocabulary-pagination {display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:16px; margin-top:32px;}
