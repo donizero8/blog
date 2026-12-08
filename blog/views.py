@@ -124,6 +124,12 @@ def reading_timeline(request):
 def book_detail(request, slug):
     notes = BookNote.objects.all()
     book = get_object_or_404(Book.objects.prefetch_related(Prefetch("notes", queryset=notes)), slug=slug)
+    from .vocabulary import render_vocabulary_contents
+    visible_notes = [note for note in book.notes.all() if note.is_public or request.user.is_staff]
+    rendered = render_vocabulary_contents([book.thoughts] + [note.body for note in visible_notes])
+    book.rendered_thoughts = rendered[0]
+    for note, body in zip(visible_notes, rendered[1:]):
+        note.rendered_body = body
     return render(request, "blog/book_detail.html", {
         "book": book,
         **detail_metadata(book, book.thoughts, book.lessons, f"{book.title} — {book.author}. Jurnal bacaan di Dony’s Notebook."),

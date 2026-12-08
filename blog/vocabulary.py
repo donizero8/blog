@@ -169,10 +169,19 @@ class VocabularyMarkup(HTMLParser):
 
 
 def render_vocabulary_content(value):
+    return render_vocabulary_contents([value])[0]
+
+
+def render_vocabulary_contents(values):
+    """Render a page's editor fields using one shared vocabulary query."""
     from .forms import sanitize_editor_html
     from .models import VocabularyNote
-    parser = VocabularyMarkup()
-    parser.feed(sanitize_editor_html(value or ''))
-    notes = VocabularyNote.objects.filter(pk__in=parser.ids, status='published') if parser.ids else []
+    parsers, ids = [], set()
+    for value in values:
+        parser = VocabularyMarkup()
+        parser.feed(sanitize_editor_html(value or ''))
+        parsers.append(parser)
+        ids.update(parser.ids)
+    notes = VocabularyNote.objects.filter(pk__in=ids, status='published') if ids else []
     cards = {note.pk: render_to_string('blog/_vocabulary_card.html', {'note': note, 'embedded': True}) for note in notes}
-    return mark_safe(''.join(cards.get(part, '') if isinstance(part, int) else part for part in parser.parts))
+    return [mark_safe(''.join(cards.get(part, '') if isinstance(part, int) else part for part in parser.parts)) for parser in parsers]

@@ -17,9 +17,9 @@ widgets = subprocess.check_output([
     "from blog.widgets import MediumEditorWidget; "
     "print('<form id=fixture>' + "
     "MediumEditorWidget(vocabulary=True).render('thoughts', '<p>Alpha beta</p>') + "
-    "MediumEditorWidget(variant='compact').render('notes-0-body', '<p>Alpha beta</p>') + "
+    "MediumEditorWidget(variant='compact', vocabulary=True).render('notes-0-body', '<p>Alpha beta</p>') + "
     "'<div class=empty-form>' + "
-    "MediumEditorWidget(variant='compact').render('notes-__prefix__-body', '') + "
+    "MediumEditorWidget(variant='compact', vocabulary=True).render('notes-__prefix__-body', '') + "
     "'</div></form>')",
 ], cwd=ROOT, text=True)
 widgets = widgets[widgets.index('<form'):]

@@ -17,7 +17,7 @@
     </div>
   </header>
 
-  {% if book.thoughts %}<section class="journal-section"><h2>My Thoughts</h2><div class="journal-copy">{{ book.thoughts|editor_content }}</div></section>{% endif %}
+  {% if book.thoughts %}<section class="journal-section"><h2>My Thoughts</h2><div class="journal-copy">{{ book.rendered_thoughts }}</div></section>{% endif %}
   {% if book.lessons_list %}<section class="journal-section"><h2>Things I Learned</h2><ul class="lesson-list">{% for lesson in book.lessons_list %}<li>{{ lesson }}</li>{% endfor %}</ul></section>{% endif %}
   {% if book.notes.all %}
     <section class="journal-section">
@@ -27,7 +27,7 @@
             <article>
               <h3>{{ note.heading }}</h3>
               {% if note.is_public or request.user.is_staff %}
-                <div class="journal-copy">{{ note.body|editor_content }}</div>
+                <div class="journal-copy">{{ note.rendered_body }}</div>
               {% else %}
                 <div class="private-notes-preview">
                   <div class="private-notes-blur" aria-hidden="true">

@@ -389,11 +389,11 @@ window.addEventListener('load', async () => {
     added.querySelector('[data-command="bold"]').click();
     assert(editors[0].querySelector('.medium-canvas').innerHTML === before, 'Other editor changed');
   });
-  await test('Vocabulary: insert, preview, source roundtrip, replace, remove and isolation', async () => {
-    const editor = editors[0], canvas = editor.querySelector('.medium-canvas');
+  for (const [vocabIndex, editor] of [editors[0], editors[1], added].entries()) await test(`Vocabulary ${vocabIndex}: insert, preview, source roundtrip, replace, remove and isolation`, async () => {
+    const canvas = editor.querySelector('.medium-canvas');
     const waitFor = async fn => { for (let i=0;i<100;i++) { if(fn()) return; await new Promise(r=>setTimeout(r,20)); } throw Error('Timed out'); };
     assert(editor.querySelector('[data-vocabulary]'), 'Missing post toolbar button');
-    assert(!editors[1].querySelector('[data-vocabulary]') && !added.querySelector('[data-vocabulary]'), 'Enabled for book notes');
+    assert(editors[1].querySelector('[data-vocabulary]') && added.querySelector('[data-vocabulary]'), 'Missing book note toolbar button');
     canvas.innerHTML = '<p>Before</p>'; canvas.focus();
     const range = document.createRange(); range.selectNodeContents(canvas.firstChild); range.collapse(false);
     window.getSelection().removeAllRanges(); window.getSelection().addRange(range); document.dispatchEvent(new Event('selectionchange'));

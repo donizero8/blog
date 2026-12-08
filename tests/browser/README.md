@@ -83,7 +83,8 @@ pada editor utama, catatan lama, dan inline baru tanpa menyimpan form pengguna.
 ## Vocabulary
 
 The editor suite checks insertion, replacement, removal, source HTML roundtrip,
-missing/draft references, and isolation from book note editors. For isolated
+missing/draft references, and insertion in the main editor, existing book notes,
+and dynamically added book notes. For isolated
 Compose projects set `EDITOR_COMPOSE_ARGS` to the Compose project/env/file flags
 and optionally `EDITOR_TEST_PORT` (default 8765).
 

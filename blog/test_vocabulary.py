@@ -105,6 +105,26 @@ class VocabularyTests(TestCase):
         self.assertContains(response, '?q=humility&amp;page=2')
         self.assertContains(self.client.get(url, {'q': 'humility', 'page': 2}), 'Previous')
 
+    def test_book_notes_vocabulary_visibility_and_shared_query(self):
+        from .models import Book, BookNote
+        from .forms import BookNoteAdminForm
+        from .vocabulary import render_vocabulary_contents
+        marker = f'<p data-vocabulary-id="{self.note.pk}"></p>'
+        book = Book.objects.create(title='Vocabulary book', author='Writer', thoughts=marker)
+        form = BookNoteAdminForm(data={'book': book.pk, 'heading': 'Public', 'body': marker, 'is_public': True, 'order': 0})
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        BookNote.objects.create(book=book, heading='Private', body='<p>SECRET</p>'+marker)
+        with self.assertNumQueries(1):
+            self.assertEqual(len(render_vocabulary_contents([marker]*8)), 8)
+        response = self.client.get(book.get_absolute_url())
+        self.assertContains(response, 'A modest view.', count=2)
+        self.assertNotContains(response, 'SECRET')
+        self.note.status = 'draft'; self.note.save()
+        self.assertNotContains(self.client.get(book.get_absolute_url()), 'A modest view.')
+        self.note.status = 'published'; self.note.definition = 'Changed meaning'; self.note.save()
+        self.assertContains(self.client.get(book.get_absolute_url()), 'Changed meaning', count=2)
+
     def test_admin_import_buttons_use_admin_button_style(self):
         self.client.force_login(self.user)
         for url in [reverse('admin:blog_vocabularynote_add'), reverse('admin:blog_vocabularynote_change', args=[self.note.pk])]:
@@ -133,7 +153,7 @@ class VocabularyTests(TestCase):
         self.assertEqual(self.client.get(selector, {'ids':f'{self.note.pk},bad,-1'}).json()['notes'][0]['id'], self.note.pk)
         self.assertEqual(self.client.get(selector, {'q':'missing'}).json()['notes'], [])
         self.assertContains(self.client.get(reverse('admin:blog_post_add')), 'data-vocabulary-url')
-        self.assertNotContains(self.client.get(reverse('admin:blog_book_add')), 'data-vocabulary-url')
+        self.assertContains(self.client.get(reverse('admin:blog_book_add')), 'data-vocabulary-url')
 
 
 class DictionaryImportTests(TestCase):

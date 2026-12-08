@@ -220,7 +220,7 @@ class BookAdminForm(forms.ModelForm):
         model = Book
         fields = "__all__"
         widgets = {
-            "thoughts": MediumEditorWidget(),
+            "thoughts": MediumEditorWidget(vocabulary=True),
             "cover": BookCoverWidget(),
             "started_at": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
             "finished_at": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
@@ -264,7 +264,7 @@ class BookNoteAdminForm(forms.ModelForm):
     class Meta:
         model = BookNote
         fields = "__all__"
-        widgets = {"body": MediumEditorWidget(variant="compact")}
+        widgets = {"body": MediumEditorWidget(variant="compact", vocabulary=True)}
 
     def clean_body(self):
         return sanitize_editor_html(self.cleaned_data["body"])
