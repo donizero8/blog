@@ -1,0 +1,10 @@
+{% if note %}
+<section class="random-vocabulary" aria-label="Random Vocabulary">
+  <h2>Random Vocabulary <span aria-hidden="true">Aa</span></h2>
+  <h3 lang="en"><a href="{{ note.get_absolute_url }}">{{ note.word }}</a></h3>
+  <p class="random-vocabulary-type" lang="en">{{ note.part_of_speech }}</p>
+  <p class="random-vocabulary-definition" lang="en">{{ note.definition }}</p>
+  {% if note.example %}<div class="random-vocabulary-example"><span>Example sentence</span><p lang="en">{{ note.example }}</p></div>{% endif %}
+  <a class="random-vocabulary-link" href="{{ note.get_absolute_url }}">View vocabulary <span aria-hidden="true">→</span></a>
+</section>
+{% endif %}

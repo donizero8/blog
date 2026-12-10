@@ -104,3 +104,10 @@ and 390/880/1280 widths (6 cases). Also inspect hover and keyboard focus manuall
 Vocabulary index: open `/vocabulary-list.html` on the same fixture server. Tests
 shared typography/link styling, search and pagination controls, and long URL
 wrapping at 390/880/1280 in light/dark mode (6 cases), using port 8001 CSS.
+
+## Random vocabulary sidebar
+
+After rebuilding main Compose, run `python3 tests/browser/random-vocabulary-server.py`
+and open `http://localhost:8773/`. It renders an unsaved sample through the actual
+Django template and tests wrapping at 390/1008/1280 pixels in light/dark themes.
+Expected: 6 passed, 0 failed. No application records are changed.

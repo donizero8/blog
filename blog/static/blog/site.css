@@ -326,3 +326,17 @@ body { min-height: 100vh; margin: 0; color: var(--ink); background: var(--page);
 .vocabulary-list h2 a:hover {color:var(--green);}
 .vocabulary-list h2 a:focus-visible {outline:2px solid var(--green); outline-offset:4px; border-radius:2px;}
 .vocabulary-pagination {display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:16px; margin-top:32px;}
+
+.random-vocabulary { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-raised); box-shadow: 0 8px 26px var(--shadow); overflow-wrap: anywhere; }
+.random-vocabulary h2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; font: 700 15px/1.4 Georgia, serif; }
+.random-vocabulary h2 span { color: var(--muted); font: 600 13px system-ui, sans-serif; }
+.random-vocabulary h3 { margin: 0 0 5px; font: 700 24px/1.2 Georgia, serif; }
+.random-vocabulary h3 a { color: var(--ink); text-decoration: none; }
+.random-vocabulary h3 a:hover { color: var(--green); }
+.random-vocabulary-type { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+.random-vocabulary-definition { margin: 0; font-size: 14px; line-height: 1.55; }
+.random-vocabulary-example { margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); }
+.random-vocabulary-example > span { color: var(--muted); font-size: 11px; }
+.random-vocabulary-example p { margin: 6px 0 0; font: italic 14px/1.6 Georgia, serif; }
+.random-vocabulary-link { display: inline-block; margin-top: 16px; color: var(--green); font-size: 12px; font-weight: 600; text-decoration: none; }
+.random-vocabulary a:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }

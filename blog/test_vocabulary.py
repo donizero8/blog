@@ -118,12 +118,12 @@ class VocabularyTests(TestCase):
         with self.assertNumQueries(1):
             self.assertEqual(len(render_vocabulary_contents([marker]*8)), 8)
         response = self.client.get(book.get_absolute_url())
-        self.assertContains(response, 'A modest view.', count=2)
+        self.assertContains(response, 'A modest view.', count=3)
         self.assertNotContains(response, 'SECRET')
         self.note.status = 'draft'; self.note.save()
         self.assertNotContains(self.client.get(book.get_absolute_url()), 'A modest view.')
         self.note.status = 'published'; self.note.definition = 'Changed meaning'; self.note.save()
-        self.assertContains(self.client.get(book.get_absolute_url()), 'Changed meaning', count=2)
+        self.assertContains(self.client.get(book.get_absolute_url()), 'Changed meaning', count=3)
 
     def test_admin_import_buttons_use_admin_button_style(self):
         self.client.force_login(self.user)
@@ -220,3 +220,37 @@ class VocabularyAudioTests(TestCase):
         with patch('blog.vocabulary_audio.read_remote', side_effect=OSError('404')):
             self.assertEqual(cache_note_audio(note), 1)
         self.assertEqual(note.phonetics, original)
+
+
+class RandomVocabularyWidgetTests(TestCase):
+    def test_empty_drafts_and_optional_example(self):
+        from django.template import Template, Context
+        template = Template('{% load vocabulary_widgets %}{% random_vocabulary %}')
+        self.assertEqual(template.render(Context()).strip(), '')
+        note = VocabularyNote.objects.create(word='word', slug='word', part_of_speech='noun', definition='Definition', status='draft')
+        self.assertEqual(template.render(Context()).strip(), '')
+        note.status = 'published'; note.save()
+        html = template.render(Context())
+        self.assertIn('Definition', html)
+        self.assertIn('Random Vocabulary', html)
+        self.assertIn('View vocabulary', html)
+        self.assertNotIn('Vocabulary acak', html)
+        self.assertNotIn('Example sentence', html)
+        note.example = '<script>Example</script>'; note.save()
+        html = template.render(Context())
+        self.assertIn('Example sentence', html)
+        self.assertIn('&lt;script&gt;', html)
+        note.status = 'draft'; note.save()
+        self.assertEqual(template.render(Context()).strip(), '')
+
+    def test_random_selection_and_public_sidebar(self):
+        from blog.templatetags.vocabulary_widgets import random_vocabulary
+        first = VocabularyNote.objects.create(word='first', slug='first', part_of_speech='noun', definition='First', status='published')
+        second = VocabularyNote.objects.create(word='second', slug='second', part_of_speech='noun', definition='Second', example='Example sentence.', status='published')
+        for index, expected in [(0, first), (1, second)]:
+            with patch('blog.templatetags.vocabulary_widgets.random.randrange', return_value=index):
+                with self.assertNumQueries(2): self.assertEqual(random_vocabulary()['note'], expected)
+        with patch('blog.templatetags.vocabulary_widgets.random.randrange', return_value=1):
+            response = self.client.get('/')
+            self.assertContains(response, 'class="random-vocabulary"')
+            self.assertContains(response, 'Example sentence.')

@@ -1,3 +1,4 @@
+{% load vocabulary_widgets %}
 {% load i18n %}
 <aside class="profile-sidebar" aria-label="Profil penulis">
   <section class="profile-card">
@@ -46,4 +47,5 @@
       {% if currently_reading_book.started_at %}<p class="reading-since">Reading since {% language "en" %}{{ currently_reading_book.started_at|date:"M j" }}{% endlanguage %}</p>{% endif %}
     </a>
   {% endif %}
+  {% random_vocabulary %}
 </aside>
