@@ -126,12 +126,7 @@ jobs:
           export NGINX_CONFIG_SHA
           compose config --quiet
           systemctl is-active --quiet cron || { echo "Cron tidak aktif di Droplet."; exit 1; }
-          # Keep the host configuration out of the Actions log.
-          if [ "$EUID" -eq 0 ]; then
-            /usr/sbin/nginx -T
-          else
-            sudo -n /usr/sbin/nginx -T
-          fi | python3 deploy/host_checks.py check "$DOMAIN"
+          python3 deploy/host_checks.py check "$DOMAIN"
 
           # Test the incoming file independently of the running web container.
           nginx_image=$(compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["nginx"]["image"])')

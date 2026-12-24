@@ -10,7 +10,30 @@ from pathlib import Path
 MARKER = "# donysnotebook:login-history"
 
 
+def read_host_config(root=Path("/etc/nginx")):
+    # Ubuntu's enabled vhosts are normally readable without TLS private key access.
+    path = root / "nginx.conf"
+    try:
+        main_config = path.read_text()
+        parts = [main_config]
+        directives = re.sub(r"(?m)#.*$", "", main_config)
+        for include in re.findall(r"\binclude\s+([^;\s]+)\s*;", directives):
+            pattern = root / include.strip("'\"")
+            if pattern.parent not in (root / "sites-enabled", root / "conf.d"):
+                continue
+            for path in sorted(pattern.parent.glob(pattern.name)):
+                if not path.name.startswith("."):
+                    parts.append(path.read_text())
+    except OSError as exc:
+        raise SystemExit(f"Gagal membaca konfigurasi Nginx {path}: {exc}") from exc
+    if len(parts) == 1 and not re.search(r"\bserver\s*\{", directives):
+        raise SystemExit("Tidak ada konfigurasi situs Nginx yang terbaca. Periksa include dan izin baca.")
+    return "\n".join(parts)
+
+
 def check_nginx(config, domain):
+    if not config.strip():
+        raise SystemExit("Konfigurasi Nginx kosong. Periksa akses baca pengguna deployment.")
     # Match the host layout in nginx-host.conf.example, with TLS added by Certbot.
     # Extract the root location separately so headers from other routes cannot pass.
     config = re.sub(r"(?m)#.*$", "", config)
@@ -61,7 +84,14 @@ def update_crontab(current, template, project):
 
 def main():
     if sys.argv[1] == "check":
-        check_nginx(sys.stdin.read(), sys.argv[2])
+        if os.geteuid() == 0:
+            result = subprocess.run(["/usr/sbin/nginx", "-T"], stdout=subprocess.PIPE, text=True)
+            if result.returncode:
+                raise SystemExit("Pemeriksaan nginx -T gagal. Lihat kesalahan Nginx di atas.")
+            config = result.stdout
+        else:
+            config = read_host_config()
+        check_nginx(config, sys.argv[2])
     template = Path("deploy/login-history.cron").read_text()
     current = read_crontab()
     updated = update_crontab(current, template, str(Path.cwd()))

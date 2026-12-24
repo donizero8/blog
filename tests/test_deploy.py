@@ -2,7 +2,9 @@ import subprocess
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from tempfile import TemporaryDirectory
 
+from deploy import host_checks
 from deploy.host_checks import MARKER, check_nginx, main, read_crontab, update_crontab
 
 
@@ -10,6 +12,39 @@ class DeploymentTests(unittest.TestCase):
     domain = "example.com"
     nginx = Path("deploy/nginx-host.conf.example").read_text().replace("listen 80;", "listen 443 ssl;")
     template = Path("deploy/login-history.cron").read_text()
+
+    def test_unprivileged_deploy_reads_enabled_site_without_sudo(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "nginx.conf").write_text("http { include sites-enabled/*; }")
+            (root / "sites-enabled").mkdir()
+            (root / "sites-enabled/blog").symlink_to(root / "blog")
+            (root / "blog").write_text(self.nginx)
+            with patch("deploy.host_checks.subprocess.run") as run:
+                check_nginx(host_checks.read_host_config(root), self.domain)
+                run.assert_not_called()
+            (root / "nginx.conf").write_text("http { # include sites-enabled/*;\n}")
+            with self.assertRaises(SystemExit):
+                check_nginx(host_checks.read_host_config(root), self.domain)
+
+    @patch("sys.argv", ["host_checks.py", "check", "example.com"])
+    @patch("deploy.host_checks.os.geteuid", return_value=1000)
+    @patch("deploy.host_checks.subprocess.run")
+    def test_check_as_deploy_user(self, run, uid):
+        run.return_value = subprocess.CompletedProcess([], 0, "", "")
+        with patch("deploy.host_checks.read_host_config", return_value=self.nginx):
+            main()
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0], ["crontab", "-l"])
+
+    def test_missing_input_reports_read_error(self):
+        with self.assertRaisesRegex(SystemExit, "kosong"):
+            check_nginx("", self.domain)
+
+    @patch("pathlib.Path.read_text", side_effect=PermissionError("denied"))
+    def test_denied_config_identifies_access_problem(self, read):
+        with self.assertRaisesRegex(SystemExit, "membaca"):
+            host_checks.read_host_config()
 
     def test_https_site_and_route(self):
         check_nginx(self.nginx, self.domain)

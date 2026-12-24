@@ -79,9 +79,12 @@ penghitung, termasuk kegagalan kelima.
 
 **Deployment otomatis.** GitHub Actions memakai DOMAIN dan PROJECT_PATH dari
 environment production. Droplet memerlukan Python 3, Docker Compose, cron aktif
-dan akses crontab untuk pengguna deployment. Pengguna tersebut harus bisa
-menjalankan `/usr/sbin/nginx -T` sebagai root atau melalui
-`sudo -n /usr/sbin/nginx -T` tanpa prompt. Jika pemeriksaan gagal, deployment
+dan akses crontab untuk pengguna deployment. Pengguna non-root cukup memiliki
+akses baca ke `/etc/nginx/nginx.conf` dan konfigurasi situs yang disertakan
+langsung dari `sites-enabled` atau `conf.d`. Workflow tidak memanggil sudo.
+Pemeriksaan ini membaca berkas di disk dan tidak menguji sintaks lengkap
+Nginx host atau status konfigurasi di memori. Untuk root, workflow tetap
+menjalankan `/usr/sbin/nginx -T`. Jika pemeriksaan gagal, deployment
 berhenti sebelum container diganti. Workflow tidak menimpa sertifikat atau
 konfigurasi Nginx host.
 
