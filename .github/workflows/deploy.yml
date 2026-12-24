@@ -68,6 +68,9 @@ jobs:
       - name: Run tests
         run: python manage.py test
 
+      - name: Test deployment checks
+        run: python -m unittest discover -s tests -p test_deploy.py
+
       - name: Validate production Compose
         run: |
           cp .env.production.example .env
@@ -98,11 +101,13 @@ jobs:
           DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
           DROPLET_USER: ${{ secrets.DROPLET_USER }}
           PROJECT_PATH: ${{ vars.PROJECT_PATH }}
+          DOMAIN: ${{ vars.DOMAIN }}
         run: |
+          printf -v remote_env 'PROJECT_PATH=%q DOMAIN=%q' "${PROJECT_PATH:?}" "${DOMAIN:?}"
           ssh \
             -i ~/.ssh/id_ed25519 \
             "$DROPLET_USER@$DROPLET_HOST" \
-            "PROJECT_PATH='$PROJECT_PATH' bash -s" <<'REMOTE'
+            "$remote_env bash -s" <<'REMOTE'
           set -Eeuo pipefail
 
           cd "$PROJECT_PATH"
@@ -111,37 +116,45 @@ jobs:
           git checkout main
           git pull --ff-only origin main
 
-          docker compose \
-            --env-file .env \
-            -f compose.prod.yaml \
-            config --quiet
+          compose() {
+            docker compose --env-file .env -f compose.prod.yaml "$@"
+          }
 
-          docker compose \
-            --env-file .env \
-            -f compose.prod.yaml \
-            up --build -d --remove-orphans
+          # Include file content in Compose's service configuration. A new hash
+          # makes Compose recreate Nginx even when git replaces the mounted file.
+          NGINX_CONFIG_SHA=$(sha256sum deploy/nginx-container.conf | cut -d' ' -f1)
+          export NGINX_CONFIG_SHA
+          compose config --quiet
+          systemctl is-active --quiet cron || { echo "Cron tidak aktif di Droplet."; exit 1; }
+          # Keep the host configuration out of the Actions log.
+          if [ "$EUID" -eq 0 ]; then
+            /usr/sbin/nginx -T
+          else
+            sudo -n /usr/sbin/nginx -T
+          fi | python3 deploy/host_checks.py check "$DOMAIN"
 
-          docker compose \
-            --env-file .env \
-            -f compose.prod.yaml \
-            exec -T web \
-            python manage.py check --deploy
+          # Test the incoming file independently of the running web container.
+          nginx_image=$(compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["nginx"]["image"])')
+          docker run --rm --add-host=web:127.0.0.1 \
+            -v "$PWD/deploy/nginx-container.conf:/etc/nginx/conf.d/default.conf:ro" \
+            "$nginx_image" nginx -t
 
-          docker compose \
-            --env-file .env \
-            -f compose.prod.yaml \
-            ps
+          compose up --build -d --remove-orphans
+          compose exec -T web python manage.py check --deploy
+          # Resolve the new web address even when the proxy file did not change.
+          compose exec -T nginx nginx -t
+          compose exec -T nginx nginx -s reload
+          compose ps
+          python3 deploy/host_checks.py sync
           REMOTE
 
-      - name: Verify production website
+      - name: Verify production website and admin login
         env:
           DOMAIN: ${{ vars.DOMAIN }}
         run: |
-          curl \
-            --fail \
-            --silent \
-            --show-error \
-            --retry 10 \
-            --retry-delay 5 \
-            "https://$DOMAIN/" \
-            > /dev/null
+          curl --fail --silent --show-error --retry 10 --retry-delay 5 \
+            --max-time 15 "https://$DOMAIN/" > /dev/null
+          login=$(curl --fail --silent --show-error --retry 3 --retry-delay 5 \
+            --max-time 15 "https://$DOMAIN/admin/login/")
+          grep -q 'name="csrfmiddlewaretoken"' <<< "$login"
+          grep -q 'name="password"' <<< "$login"

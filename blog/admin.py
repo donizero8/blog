@@ -4,6 +4,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from axes.admin import AccessAttemptAdmin, AccessFailureLogAdmin, AccessLogAdmin
+from axes.models import AccessAttempt, AccessFailureLog, AccessLog
 from django.contrib import admin
 from django.core.files.storage import default_storage
 from django.db.models import Count, Q
@@ -338,3 +340,33 @@ class VocabularyNoteAdmin(admin.ModelAdmin):
         else:
             notes = notes.filter(word__icontains=request.GET.get('q', '')[:120])
         return JsonResponse({'notes': [{'id': n.pk, 'word': n.word, 'definition': n.definition, 'part_of_speech': n.part_of_speech, 'status': n.status} for n in notes[:100]]})
+
+
+# Login history contains personal data, even if a staff role has model permissions.
+class LoginHistoryPermissions:
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser and self.model is AccessAttempt
+
+
+@admin.register(AccessAttempt)
+class LoginAttempts(LoginHistoryPermissions, AccessAttemptAdmin):
+    pass
+
+
+@admin.register(AccessLog)
+class LoginHistory(LoginHistoryPermissions, AccessLogAdmin):
+    pass
+
+
+@admin.register(AccessFailureLog)
+class FailedLogins(LoginHistoryPermissions, AccessFailureLogAdmin):
+    pass

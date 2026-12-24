@@ -68,3 +68,50 @@ Untuk menggabungkan sel, klik sel awal lalu buka ikon tabel: pilih **Gabung ke
 kanan** atau **Gabung ke bawah**. Sel harus memiliki rentang yang sejajar dan
 berada pada bagian tabel yang sama (baris judul tidak digabung dengan isi).
 **Pisahkan sel** mengembalikan kotak-kotaknya; seluruh isi tetap di sel kiri atas.
+
+### Perlindungan login admin
+
+Lima kegagalan untuk kombinasi nama pengguna dan IP yang sama memblokir login selama
+15 menit. Axes menghapus penghitung saat login berhasil atau setelah masa tunggu
+berakhir. Mencoba saat diblokir tidak memperpanjang blokir. Superuser dapat melihat
+riwayat di bagian Axes. Setiap kegagalan yang dihitung disimpan terpisah dari
+penghitung, termasuk kegagalan kelima.
+
+**Deployment otomatis.** GitHub Actions memakai DOMAIN dan PROJECT_PATH dari
+environment production. Droplet memerlukan Python 3, Docker Compose, cron aktif
+dan akses crontab untuk pengguna deployment. Pengguna tersebut harus bisa
+menjalankan `/usr/sbin/nginx -T` sebagai root atau melalui
+`sudo -n /usr/sbin/nginx -T` tanpa prompt. Jika pemeriksaan gagal, deployment
+berhenti sebelum container diganti. Workflow tidak menimpa sertifikat atau
+konfigurasi Nginx host.
+
+Pemeriksaan host mengharapkan blok HTTPS port 443 dengan nama domain eksplisit
+dan `location /` seperti di `deploy/nginx-host.conf.example`. Nginx host harus
+menimpa `X-Real-IP` dengan `$remote_addr` dan meneruskan ke `127.0.0.1:8080`.
+Jika memakai snippet terpisah, CDN, load balancer atau lokasi khusus admin,
+sesuaikan pemeriksaan dan verifikasi sumber IP tepercaya. Jaga port 8080 hanya
+di loopback dan jangan publikasikan port Django. Setelah deployment pertama,
+bandingkan IP dua jaringan di riwayat Axes. Pemeriksaan HTTP otomatis hanya
+membaca halaman utama dan form login tanpa mengirim kredensial.
+
+Workflow memvalidasi konfigurasi Nginx Docker, membuat ulang container jika
+isi konfigurasi berubah dan memuat ulang upstream setelah aplikasi diperbarui.
+Untuk deployment manual, gunakan nilai NGINX_CONFIG_SHA yang sama dengan workflow.
+
+**Pemeliharaan.** Workflow mengisi `@PROJECT_PATH@` di `deploy/login-history.cron`
+dan mengelola satu entri bertanda `# donysnotebook:login-history` di crontab
+pengguna deployment. Jadwal default pukul 03.15 waktu host menghapus riwayat
+lebih dari 90 hari tanpa mengubah blokir. Ubah template di repo untuk mengganti
+jadwal. Jika ada entri manual berbeda untuk perintah yang sama, periksa konflik
+sebelum deploy ulang. Entri lain dipertahankan.
+
+Untuk membuka blokir satu pasangan melalui SSH dari direktori proyek, ganti
+alamat IP dan nama pengguna contoh berikut dengan data dari Access attempts.
+
+```sh
+docker compose --env-file .env -f compose.prod.yaml exec -T web python manage.py axes_reset_ip_username 192.0.2.1 nama_pengguna
+```
+
+Jika perlu kembali ke versi sebelumnya, nonaktifkan entri cron ini dan deploy
+ulang versi aplikasi serta konfigurasi Nginx sebelumnya. Pertahankan tabel Axes
+dan volume PostgreSQL agar riwayat tetap tersedia.
