@@ -1,0 +1,2 @@
+# Template crontab pengguna deployment. Waktu mengikuti zona waktu Droplet.
+15 3 * * * cd @PROJECT_PATH@ && PATH=/usr/local/bin:/usr/bin:/bin docker compose --env-file .env -f compose.prod.yaml exec -T web python manage.py prune_login_history

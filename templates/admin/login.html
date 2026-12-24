@@ -20,10 +20,11 @@
       <span class="brand-name">Dony’s Notebook</span>
     </a>
 
-    {% if form.errors and not form.non_field_errors %}
+    {% if request.axes_locked_out %}
+      <div class="login-notice" role="alert">Terlalu banyak percobaan masuk. Akses dibatasi sementara. Silakan coba lagi nanti.</div>
+    {% elif form.errors and not form.non_field_errors %}
       <div class="login-notice" role="alert">Nama pengguna atau sandi belum benar. Silakan coba kembali.</div>
-    {% endif %}
-    {% if form.non_field_errors %}
+    {% elif form.non_field_errors %}
       <div class="login-notice" role="alert">
         {% for error in form.non_field_errors %}{{ error }}{% endfor %}
       </div>

@@ -19,6 +19,7 @@ services:
     restart: unless-stopped
     environment:
       DEBUG: "0"
+      TRUST_NGINX_CLIENT_IP: "1"
       SITE_URL: ${SITE_URL:-https://donysnotebook.page}
       SECRET_KEY: ${SECRET_KEY}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS}
@@ -40,6 +41,8 @@ services:
 
   nginx:
     image: nginx:1.27-alpine
+    labels:
+      blog.nginx-config: "${NGINX_CONFIG_SHA:-local}"
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:80"
