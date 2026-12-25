@@ -320,6 +320,37 @@ class SearchTests(TestCase):
         self.assertContains(post_response, "Belajar PostgreSQL")
         self.assertContains(book_response, "Clean Code")
 
+    def test_search_pages_are_independent_and_keep_the_query(self):
+        author = get_user_model().objects.get(username="penulis")
+        for i in range(11):
+            Post.objects.create(title=f"C++ & SQL {i:02}", author=author, status=Post.Status.PUBLISHED)
+            Book.objects.create(title=f"C++ & SQL {i:02}", author="Example")
+        Post.objects.create(title="C++ & SQL draft", author=author)
+        url = reverse("blog:search")
+        params = {"q": "C++ & SQL"}
+        first = self.client.get(url, params)
+        self.assertContains(first, "11 articles and 11 books found.")
+        self.assertContains(first, 'class="post-card"', count=10)
+        self.assertContains(first, 'class="search-book"', count=10)
+        self.assertNotContains(first, "SQL draft")
+        self.assertContains(first, "q=C%2B%2B%20%26%20SQL&amp;posts_page=2")
+        second = self.client.get(url, {**params, "posts_page": 2})
+        self.assertContains(second, 'class="post-card"', count=1)
+        self.assertContains(second, 'class="search-book"', count=10)
+        self.assertContains(second, "books_page=2&amp;posts_page=2#books")
+        self.assertContains(second, "11 articles and 11 books found.")
+        self.assertFalse(set(first.context["posts"]) & set(second.context["posts"]))
+        last = self.client.get(url, {**params, "posts_page": "bad", "books_page": 999})
+        self.assertContains(last, 'class="post-card"', count=10)
+        self.assertContains(last, 'class="search-book"', count=1)
+        self.assertContains(last, "books_page=1&amp;posts_page=1#books")
+
+    def test_search_hides_pagination_without_additional_results(self):
+        for term in ("Database", "Clean Code", "notfound", ""):
+            response = self.client.get(reverse("blog:search"), {"q": term})
+            self.assertEqual(response.status_code, 200)
+            self.assertNotContains(response, 'class="search-pagination"')
+
 
 class PublicCommentCopyTests(TestCase):
     def setUp(self):

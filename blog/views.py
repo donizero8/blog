@@ -59,6 +59,7 @@ def search(request):
             )
             .select_related("author")
             .prefetch_related("tags")
+            .order_by("-published_at", "-created_at", "-pk")
             .distinct()
         )
         books = Book.objects.filter(
@@ -66,8 +67,12 @@ def search(request):
             | Q(author__icontains=query)
             | Q(thoughts__icontains=query)
             | Q(lessons__icontains=query)
-        )
-    return render(request, "blog/search.html", {"query": query, "posts": posts, "books": books})
+        ).order_by("-started_at", "title", "pk")
+    return render(request, "blog/search.html", {
+        "query": query,
+        "posts": Paginator(posts, 10).get_page(request.GET.get("posts_page")),
+        "books": Paginator(books, 10).get_page(request.GET.get("books_page")),
+    })
 
 
 def library(request):

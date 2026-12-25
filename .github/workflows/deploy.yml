@@ -79,6 +79,13 @@ jobs:
           cp .env.production.example .env
           docker compose -f compose.prod.yaml config --quiet
 
+      - name: Verify production HSTS even with a legacy environment override
+        env:
+          SECURE_HSTS_SECONDS: "0"
+        run: |
+          docker compose -f compose.prod.yaml config --format json |
+            jq -e '.services.web.environment.SECURE_HSTS_SECONDS == "31536000"'
+
   deploy:
     name: Deploy to DigitalOcean
     needs: test
@@ -146,12 +153,28 @@ jobs:
           python3 deploy/host_checks.py sync
           REMOTE
 
-      - name: Verify production website and admin login
+      - name: Verify production website and one-year HSTS
         env:
           DOMAIN: ${{ vars.DOMAIN }}
         run: |
-          curl --fail --silent --show-error --retry 10 --retry-delay 5 \
-            --max-time 15 "https://$DOMAIN/" > /dev/null
+          response=$(curl --fail --silent --show-error --retry 10 --retry-delay 5 \
+            --max-time 15 --output /dev/null \
+            --write-out '%{response_code} %header{strict-transport-security}' \
+            "https://${DOMAIN:?}/")
+          if [[ ${response%% *} != 200 ]]; then
+            echo "::error::Beranda HTTPS mengembalikan HTTP ${response%% *}, diharapkan 200."
+            exit 1
+          fi
+          if ! grep -Eiq '(^|;)[[:space:]]*max-age[[:space:]]*=[[:space:]]*31536000[[:space:]]*(;|$)' <<< "${response#* }"; then
+            echo "::error::Header Strict-Transport-Security hilang atau max-age bukan 31536000."
+            exit 1
+          fi
+          echo "HTTPS OK, HSTS max-age=31536000."
+
+      - name: Verify production admin login
+        env:
+          DOMAIN: ${{ vars.DOMAIN }}
+        run: |
           login=$(curl --fail --silent --show-error --retry 3 --retry-delay 5 \
             --max-time 15 "https://$DOMAIN/admin/login/")
           grep -q 'name="csrfmiddlewaretoken"' <<< "$login"

@@ -274,7 +274,11 @@ body { min-height: 100vh; margin: 0; color: var(--ink); background: var(--page);
 .search-header { margin-bottom: 36px; padding-bottom: 26px; border-bottom: 1px solid var(--line); }
 .search-header h1 { margin: 0 0 10px; font: 700 40px/1.12 Georgia, serif; letter-spacing: -1px; }
 .search-header > p:last-child { margin-bottom: 0; color: var(--muted); }
-.search-section { margin-bottom: 48px; }
+.search-header, .search-section { overflow-wrap: anywhere; }
+.search-section { margin-bottom: 48px; scroll-margin-top: 24px; }
+.search-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 24px; }
+.search-pagination a { color: var(--green); font-size: 14px; font-weight: 700; text-decoration: none; padding: 10px 0; }
+.search-pagination a:hover { text-decoration: underline; }
 .search-section > h2 { margin: 0; padding-bottom: 13px; border-bottom: 1px solid var(--line); font: 700 24px Georgia, serif; }
 .search-books { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding-top: 24px; }
 .search-book { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 14px; color: var(--ink); text-decoration: none; }

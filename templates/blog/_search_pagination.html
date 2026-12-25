@@ -1,0 +1,11 @@
+{% if page.has_other_pages %}
+  <nav class="search-pagination" aria-label="{{ label }}">
+    {% if page.has_previous %}
+      <a href="?q={{ query|urlencode }}&amp;{{ section }}_page={{ page.previous_page_number }}&amp;{{ other_section }}_page={{ other.number }}#{{ section }}">← Sebelumnya</a>
+    {% endif %}
+    <span class="meta" aria-current="page">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+      <a href="?q={{ query|urlencode }}&amp;{{ section }}_page={{ page.next_page_number }}&amp;{{ other_section }}_page={{ other.number }}#{{ section }}">Berikutnya →</a>
+    {% endif %}
+  </nav>
+{% endif %}
