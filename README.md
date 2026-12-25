@@ -118,3 +118,42 @@ docker compose --env-file .env -f compose.prod.yaml exec -T web python manage.py
 Jika perlu kembali ke versi sebelumnya, nonaktifkan entri cron ini dan deploy
 ulang versi aplikasi serta konfigurasi Nginx sebelumnya. Pertahankan tabel Axes
 dan volume PostgreSQL agar riwayat tetap tersedia.
+
+### Rate limiting Nginx
+
+Di production, Nginx Docker membatasi permintaan per IP publik sebelum
+meneruskannya ke Django. Pengunjung dengan IP yang sama berbagi kuota.
+Ketiga penghitung terpisah dan aktif langsung saat deployment.
+
+| Permintaan | Laju rata-rata | Burst tambahan |
+|---|---:|---:|
+| Pencarian artikel dan buku di `/search/` | 30/menit | 5 |
+| Pencarian di `/vocabulary/` | 30/menit | 5 |
+| Pengiriman komentar ke `/posts/<slug>/` | 5/menit | 2 |
+
+Pencarian dengan parameter `q` berisi nilai ikut dihitung saat berpindah
+halaman. Membaca artikel, membuka daftar vocabulary tanpa kata kunci dan
+login admin tidak memakai kuota ini. Saat kuota penuh, Nginx langsung
+menampilkan halaman bawaan HTTP 429. Komentar yang ditolak tidak tersimpan.
+Kapasitas pulih bertahap satu permintaan per 2 detik untuk tiap jenis
+pencarian dan per 12 detik untuk komentar.
+
+Pastikan Nginx host menimpa `X-Real-IP` dan port 8080 tetap terikat ke
+loopback. Jika header kosong, Nginx Docker memakai IP koneksi sehingga
+sejumlah pengunjung dapat berbagi batas proxy. Periksa konfigurasi host
+jika banyak pengunjung terkena batas bersamaan.
+
+Jalankan `python3 tests/nginx_rate_limits.py` dari root repo dengan Docker aktif.
+Tes memakai Nginx sementara dan server tiruan pada port loopback acak.
+Server development Django yang diakses langsung tidak melewati pembatasan.
+
+Pantau penolakan per rute pada log container Nginx dengan perintah berikut.
+
+```sh
+docker compose --env-file .env -f compose.prod.yaml logs --since 1h nginx | grep 'limit=REJECTED'
+```
+
+Jika batas mengganggu penggunaan normal, ubah laju atau burst di
+`deploy/nginx-container.conf` lalu jalankan kembali CI/CD. Untuk pemulihan
+segera, kembali ke versi konfigurasi terakhir yang berfungsi lewat deploy
+sebelumnya. Pertahankan penerusan IP untuk Axes.
