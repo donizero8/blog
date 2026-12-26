@@ -1,7 +1,15 @@
 {% extends "base.html" %}
 {% load static %}
 {% block content %}
-<section class="hero"><h1>{{ site_profile.hero_title }}</h1><p>{{ site_profile.hero_description }}</p></section>
+<header class="intro-note">
+  <div>
+    <span>Tentang blog</span>
+    <h1>{{ site_profile.hero_title }}</h1>
+    <p>{{ site_profile.hero_description }}</p>
+  </div>
+  <img src="{% static 'blog/notebook.svg' %}" width="164" height="130" alt="">
+</header>
+<h2 class="intro-feed">Tulisan terbaru</h2>
 <div id="post-list" data-post-list>{% include "blog/_post_cards.html" %}</div>
 {% if page.has_next %}
   <div class="load-more-wrap">
