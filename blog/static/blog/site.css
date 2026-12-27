@@ -375,6 +375,8 @@ body { min-height: 100vh; margin: 0; color: var(--ink); background: var(--page);
 }
 
 .author-profile, .book-author, .book-tile { overflow-wrap: anywhere; }
+.author-photo { width: 96px; height: 96px; margin-bottom: 16px; border-radius: 50%; object-fit: cover; }
+img.author-photo { display: block; }
 .author-bio { max-width: 64ch; line-height: 1.7; }
 .author-profile .book-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 145px), 1fr)); }
 .book-author a { color: inherit; text-underline-offset: 3px; }

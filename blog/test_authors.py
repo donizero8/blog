@@ -1,8 +1,13 @@
+from io import BytesIO
+from tempfile import TemporaryDirectory
+
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
+from PIL import Image
 
 from .models import Author, Book, BookAuthor, BookNote
 from .test_helpers import create_book
@@ -14,6 +19,56 @@ class AuthorTests(TestCase):
         self.first = self.book.authors.get()
         self.second = Author.objects.create(name="Dewi B")
         BookAuthor.objects.create(book=self.book, author=self.second, position=2)
+
+    def test_author_photo_in_admin(self):
+        self.client.force_login(get_user_model().objects.create_superuser("admin-foto"))
+        url = reverse("admin:blog_author_change", args=[self.first.pk])
+        listing = reverse("admin:blog_author_changelist")
+        self.assertContains(self.client.get(url), "data-profile-image-widget")
+        data = {"name": self.first.name}
+        image = BytesIO()
+        Image.new("RGB", (600, 500)).save(image, "PNG")
+        with TemporaryDirectory() as media, self.settings(MEDIA_ROOT=media):
+            for content in (b"invalid", image.getvalue() + bytes(3 * 1024 * 1024)):
+                response = self.client.post(url, {**data, "photo": SimpleUploadedFile("foto.png", content)})
+                self.assertIn("photo", response.context["adminform"].form.errors)
+            upload = SimpleUploadedFile("foto.png", image.getvalue(), "image/png")
+            self.assertEqual(self.client.post(url, {**data, "photo": upload}).status_code, 302)
+            self.first.refresh_from_db()
+            photo = self.first.photo
+            self.assertTrue(photo.name.startswith("authors/"))
+            with Image.open(photo.path) as saved:
+                self.assertEqual((saved.format, saved.size), ("WEBP", (416, 416)))
+            self.assertEqual(self.client.post(url, data).status_code, 302)
+            self.assertContains(self.client.get(listing), photo.url, count=1)
+            self.assertEqual(self.client.post(url, {**data, "photo-clear": "on"}).status_code, 302)
+            self.first.refresh_from_db()
+            self.assertFalse(self.first.photo)
+            self.assertNotContains(self.client.get(listing), photo.url)
+
+    def test_public_author_photo_falls_back_to_initial(self):
+        url = self.first.get_absolute_url()
+        avatar = '<span class="author-photo profile-initial" aria-hidden="true">D</span>'
+        self.assertContains(self.client.get(url), avatar, html=True)
+        self.first.photo = "authors/dewi.webp"
+        self.first.save()
+        page = self.client.get(url)
+        self.assertContains(page, f'<img class="author-photo" src="{self.first.photo.url}" alt="">', html=True)
+        self.assertNotContains(page, avatar, html=True)
+        self.first.photo = ""
+        self.first.save()
+        self.assertContains(self.client.get(url), avatar, html=True)
+
+    def test_library_reading_book_links_each_author_in_order(self):
+        self.book.status = Book.Status.READING
+        self.book.save()
+        page = self.client.get(reverse("blog:library"))
+        self.assertContains(
+            page,
+            f'<p class="book-author"><a href="{self.first.get_absolute_url()}">Dewi A</a>, '
+            f'<a href="{self.second.get_absolute_url()}">Dewi B</a></p>',
+            html=True,
+        )
 
     def test_public_profile_and_search(self):
         BookNote.objects.create(book=self.book, heading="Rahasia", body="Privat")
