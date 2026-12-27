@@ -47,3 +47,18 @@
   max-width: 100%;
   box-sizing: border-box;
 }
+
+/* Keep long author names inside the inline, including the original row label. */
+#credits-group .tabular td.original p {
+  max-width: min(48vw, 40rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#credits-group .field-author select { max-width: min(38vw, 28rem); }
+#credits-group .field-position input { width: 5em; }
+@media (max-width: 767px) {
+  #credits-group .field-position input { width: 3.5em; }
+  #credits-group .related-widget-wrapper { flex-wrap: wrap; }
+  #credits-group .related-widget-wrapper-link { margin: 4px; }
+}

@@ -21,7 +21,7 @@
                 <span class="timeline-icon" aria-hidden="true">📖</span>
                 <span class="timeline-book">
                   <strong>{{ entry.book.title }}</strong>
-                  <span>{{ entry.book.author }}</span>
+                  <span>{{ entry.book.author_names }}</span>
                   {% if entry.book.rating %}
                     <span class="timeline-rating" aria-label="Rating {{ entry.book.rating }} dari 5">{{ entry.stars }} <small>{{ entry.book.rating }}</small></span>
                   {% elif entry.book.status == "reading" %}

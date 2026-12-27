@@ -27,7 +27,7 @@
         {% for book in books %}
           <a class="search-book" href="{{ book.get_absolute_url }}">
             {% include "blog/_book_cover.html" %}
-            <span><strong>{{ book.title }}</strong><small>{{ book.author }}</small></span>
+            <span><strong>{{ book.title }}</strong><small>{{ book.author_names }}</small></span>
           </a>
         {% endfor %}
       </div>

@@ -20,7 +20,7 @@ from .forms import (
     SiteProfileAdminForm,
     optimize_article_image,
 )
-from .models import Book, BookNote, Comment, Post, SiteProfile, Tag
+from .models import Author, Book, BookAuthor, BookNote, Comment, Post, SiteProfile, Tag
 
 admin.site.site_header = "Dony’s Notebook"
 admin.site.site_title = "Admin Dony’s Notebook"
@@ -80,17 +80,53 @@ class BookNoteInline(admin.StackedInline):
     extra = 0
 
 
+@admin.register(Author)
+class AuthorAdmin(admin.ModelAdmin):
+    list_display = ("name", "slug")
+    search_fields = ("name", "slug")
+    readonly_fields = ("slug",)
+
+
+class BookAuthorInline(admin.TabularInline):
+    model = BookAuthor
+    min_num = 1
+    extra = 0
+
+    def get_formset(self, request, obj=None, **kwargs):
+        return super().get_formset(request, obj, validate_min=True, **kwargs)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("author")
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        field = super().formfield_for_foreignkey(db_field, request, **kwargs)
+        if db_field.name == "author":
+            field.label_from_instance = lambda author: f"{author.name} ({author.slug})"
+        return field
+
+
 @admin.register(Book)
 class BookAdmin(admin.ModelAdmin):
     form = BookAdminForm
-    inlines = (BookNoteInline,)
-    list_display = ("title", "author", "status", "progress", "rating", "updated_at")
+    inlines = (BookAuthorInline, BookNoteInline)
+
+    def has_add_permission(self, request):
+        return super().has_add_permission(request) and request.user.has_perm("blog.add_bookauthor")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).with_authors()
+
+    @admin.display(description="Penulis")
+    def writers(self, book):
+        return book.author_names
+
+    list_display = ("title", "writers", "status", "progress", "rating", "updated_at")
     list_filter = ("status",)
-    search_fields = ("title", "author", "thoughts", "lessons")
+    search_fields = ("title", "authors__name", "thoughts", "lessons")
     prepopulated_fields = {"slug": ("title",)}
     readonly_fields = ("created_at", "updated_at")
     fieldsets = (
-        ("Buku", {"fields": ("cover_url", "cover", "title", "language", "slug", "author", "status")}),
+        ("Buku", {"fields": ("cover_url", "cover", "title", "language", "slug", "status")}),
         ("Progres", {
             "fields": ("progress", ("current_chapter", "total_chapters"), ("started_at", "finished_at")),
             "classes": ("book-progress-section",),

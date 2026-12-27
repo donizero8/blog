@@ -20,6 +20,7 @@ from .forms import (
 )
 from .admin import clean_google_maps_url
 from .cover_url import download_cover_url, validate_cover_url
+from .test_helpers import create_book
 from .models import Book, BookNote, Comment, Post, SiteProfile, Tag
 from .widgets import MediumEditorWidget, ProfileImageWidget
 
@@ -118,7 +119,7 @@ class AdminDashboardStatsTests(TestCase):
         Post.objects.create(
             title="Published post", slug="published-post", author=self.admin, status=Post.Status.PUBLISHED
         )
-        Book.objects.create(title="Reading book", slug="reading-book", author="Writer", status=Book.Status.READING)
+        create_book(title="Reading book", slug="reading-book", author="Writer", status=Book.Status.READING)
         self.comment = Comment.objects.create(
             post=self.post, name="Reader", email="reader@example.com", body="Needs attention"
         )
@@ -146,21 +147,21 @@ class AdminDashboardStatsTests(TestCase):
 
 class ReadingTimelineTests(TestCase):
     def test_timeline_groups_reading_history_and_excludes_want_list(self):
-        Book.objects.create(
+        create_book(
             title="Sedang Dibaca",
             author="Penulis A",
             status=Book.Status.READING,
             started_at=datetime.date(2026, 8, 16),
             progress=38,
         )
-        Book.objects.create(
+        create_book(
             title="Sudah Selesai",
             author="Penulis B",
             status=Book.Status.FINISHED,
             finished_at=datetime.date(2026, 7, 20),
             rating=4,
         )
-        Book.objects.create(
+        create_book(
             title="Daftar Nanti",
             author="Penulis C",
             status=Book.Status.WANT,
@@ -259,21 +260,21 @@ class LibraryDisplayLimitTests(TestCase):
         initial_want = Book.objects.filter(status=Book.Status.WANT).count()
 
         for number in range(6):
-            Book.objects.create(
+            create_book(
                 title=f"Reading Book {number}",
                 author="Reader",
                 status=Book.Status.READING,
                 started_at=datetime.date(2026, 8, number + 1),
             )
         for number in range(5):
-            Book.objects.create(
+            create_book(
                 title=f"Finished Book {number}",
                 author="Reader",
                 status=Book.Status.FINISHED,
                 started_at=datetime.date(2026, 7, number + 1),
                 finished_at=datetime.date(2026, 7, number + 10),
             )
-            Book.objects.create(
+            create_book(
                 title=f"Wanted Book {number}",
                 author="Reader",
                 status=Book.Status.WANT,
@@ -311,7 +312,7 @@ class SearchTests(TestCase):
             status=Post.Status.PUBLISHED,
         )
         post.tags.add(Tag.objects.create(name="Database"))
-        Book.objects.create(title="Clean Code", author="Robert C. Martin", thoughts="Kode bersih")
+        create_book(title="Clean Code", author="Robert C. Martin", thoughts="Kode bersih")
 
     def test_search_finds_published_posts_and_books(self):
         post_response = self.client.get(reverse("blog:search"), {"q": "Database"})
@@ -324,7 +325,7 @@ class SearchTests(TestCase):
         author = get_user_model().objects.get(username="penulis")
         for i in range(11):
             Post.objects.create(title=f"C++ & SQL {i:02}", author=author, status=Post.Status.PUBLISHED)
-            Book.objects.create(title=f"C++ & SQL {i:02}", author="Example")
+            create_book(title=f"C++ & SQL {i:02}", author="Example")
         Post.objects.create(title="C++ & SQL draft", author=author)
         url = reverse("blog:search")
         params = {"q": "C++ & SQL"}
@@ -451,7 +452,7 @@ class BookJournalEditorTests(TestCase):
         admin = get_user_model().objects.create_superuser(
             username="note-admin", email="note-admin@example.com", password="strong-password"
         )
-        book = Book.objects.create(title="Empty Notes", slug="empty-notes", author="Writer")
+        book = create_book(title="Empty Notes", slug="empty-notes", author="Writer")
         self.client.force_login(admin)
 
         response = self.client.get(reverse("admin:blog_book_change", args=[book.pk]))
@@ -466,7 +467,7 @@ class BookJournalEditorTests(TestCase):
             email="existing-note-admin@example.com",
             password="strong-password",
         )
-        book = Book.objects.create(title="Saved Notes", slug="saved-notes", author="Writer")
+        book = create_book(title="Saved Notes", slug="saved-notes", author="Writer")
         BookNote.objects.create(book=book, heading="Already saved", body="<p>Keep showing this.</p>")
         self.client.force_login(admin)
 
@@ -514,7 +515,7 @@ class BookJournalEditorTests(TestCase):
         self.assertNotIn("<script", book_form.cleaned_data["thoughts"])
         self.assertNotIn("onclick", book_form.cleaned_data["thoughts"])
 
-        book = Book.objects.create(title="Notes", slug="notes", author="Writer")
+        book = create_book(title="Notes", slug="notes", author="Writer")
         note_form = BookNoteAdminForm(data={
             "book": book.pk,
             "heading": "Chapter 1",
@@ -529,7 +530,7 @@ class BookJournalEditorTests(TestCase):
 
     def test_book_detail_renders_saved_rich_text_formatting(self):
         staff = get_user_model().objects.create_user(username="book-editor", is_staff=True)
-        book = Book.objects.create(
+        book = create_book(
             title="Formatted Journal",
             slug="formatted-journal",
             author="Writer",
@@ -553,7 +554,7 @@ class BookJournalEditorTests(TestCase):
         self.assertContains(response, "<blockquote>A useful note</blockquote>", html=True)
 
     def test_public_book_detail_hides_complete_notes(self):
-        book = Book.objects.create(title="Private Journal", slug="private-journal", author="Writer")
+        book = create_book(title="Private Journal", slug="private-journal", author="Writer")
         BookNote.objects.create(
             book=book,
             heading="A private chapter",
@@ -579,7 +580,7 @@ class BookJournalEditorTests(TestCase):
             self.assertEqual((book.current_chapter, book.total_chapters), (3, 10))
 
     def test_public_notes_visibility_can_be_toggled(self):
-        book = Book.objects.create(title="Mixed notes", slug="mixed-notes", author="Writer")
+        book = create_book(title="Mixed notes", slug="mixed-notes", author="Writer")
         note = BookNote.objects.create(book=book, heading="Public chapter", body="<p>Public content</p>", is_public=True)
         BookNote.objects.create(book=book, heading="Secret chapter", body="<p>Secret content</p>")
         self.assertIn("is_public", BookNoteAdminForm().fields)
@@ -594,7 +595,7 @@ class BookJournalEditorTests(TestCase):
 
     def test_staff_can_view_complete_book_notes(self):
         staff = get_user_model().objects.create_user(username="staff-reader", is_staff=True)
-        book = Book.objects.create(title="Staff Journal", slug="staff-journal", author="Writer")
+        book = create_book(title="Staff Journal", slug="staff-journal", author="Writer")
         BookNote.objects.create(book=book, heading="Visible to staff", body="<p>Complete staff note.</p>")
         self.client.force_login(staff)
 
@@ -605,7 +606,7 @@ class BookJournalEditorTests(TestCase):
         self.assertNotContains(response, "Only the admin can view the full notes.")
 
     def test_book_edit_shortcut_is_visible_only_with_change_permission(self):
-        book = Book.objects.create(title="Editable Book", slug="editable-book", author="Writer")
+        book = create_book(title="Editable Book", slug="editable-book", author="Writer")
         public_response = self.client.get(book.get_absolute_url())
         self.assertNotContains(public_response, "Edit book")
 
@@ -708,7 +709,7 @@ class FloatingPostActionsTests(TestCase):
             self.assertContains(response, "blog/admin/form-actions.css")
             for action in ("_save", "_addanother", "_continue"):
                 self.assertContains(response, f'name="{action}"', count=1)
-        book = Book.objects.create(title="Book", author="Writer")
+        book = create_book(title="Book", author="Writer")
         for url in (reverse("admin:blog_book_add"), reverse("admin:blog_book_change", args=[book.pk])):
             response = self.client.get(url)
             self.assertContains(response, "blog/admin/book.css")
@@ -727,7 +728,7 @@ class DetailMetadataTests(TestCase):
             title="Judul artikel", slug="seo-post", author=self.user,
             status=Post.Status.PUBLISHED, excerpt="Ringkasan pilihan", body="<p>Isi artikel</p>",
         )
-        self.book = Book.objects.create(title="Buku pilihan", author="Penulis", thoughts="<p>Pemikiran publik</p>")
+        self.book = create_book(title="Buku pilihan", author="Penulis", thoughts="<p>Pemikiran publik</p>")
 
     def metadata(self, response):
         from html.parser import HTMLParser
@@ -832,7 +833,7 @@ class SitemapTests(TestCase):
     def test_published_posts_books_and_status_transitions(self):
         user = get_user_model().objects.create_user(username='sitemap-author')
         post = Post.objects.create(title='Post', slug='sitemap-post', body='Isi', author=user)
-        book = Book.objects.create(title='Buku', author='Penulis')
+        book = create_book(title='Buku', author='Penulis')
         BookNote.objects.create(book=book, heading='Privat', body='RAHASIA', is_public=False)
         with self.settings(SITE_URL='https://example.org/'):
             response, _, _, urls = self.sitemap_locations()
@@ -995,11 +996,11 @@ class PostLanguageMigrationTests(TransactionTestCase):
 
 class BookLanguageTests(TestCase):
     def test_language_choices_persist_and_render_in_both_directions(self):
-        book = Book.objects.create(title='Language book', author='Writer')
+        book = create_book(title='Language book', author='Writer')
         self.assertEqual(book.language, 'id')
         for language in ['en', 'id']:
             form = BookAdminForm(data={
-                'title': book.title, 'slug': book.slug, 'author': book.author,
+                'title': book.title, 'slug': book.slug,
                 'language': language, 'status': 'want', 'progress': 0,
             }, instance=book)
             self.assertTrue(form.is_valid(), form.errors)
@@ -1008,7 +1009,7 @@ class BookLanguageTests(TestCase):
             self.assertEqual(book.language, language)
             self.assertContains(self.client.get(book.get_absolute_url()), f'<html lang="{language}">')
         form = BookAdminForm(data={
-            'title': book.title, 'slug': book.slug, 'author': book.author,
+            'title': book.title, 'slug': book.slug,
             'language': 'xx', 'status': 'want', 'progress': 0,
         }, instance=book)
         self.assertFalse(form.is_valid())
@@ -1017,7 +1018,7 @@ class BookLanguageTests(TestCase):
     def test_admin_add_and_change_expose_language(self):
         user = get_user_model().objects.create_superuser(username='book-language', password='test')
         self.client.force_login(user)
-        book = Book.objects.create(title='Test language', author='Writer')
+        book = create_book(title='Test language', author='Writer')
         for url in [reverse('admin:blog_book_add'), reverse('admin:blog_book_change', args=[book.pk])]:
             response = self.client.get(url)
             self.assertContains(response, 'id_language')
@@ -1038,7 +1039,7 @@ class BookLanguageMigrationTests(TransactionTestCase):
             book = apps.get_model('blog', 'Book').objects.create(title='Old book', slug='old-language-book', author='Writer')
             MigrationExecutor(connection).migrate(latest)
             self.assertEqual(Book.objects.get(pk=book.pk).language, 'en')
-            self.assertEqual(Book.objects.create(title='New book', author='Writer').language, 'id')
+            self.assertEqual(create_book(title='New book', author='Writer').language, 'id')
         finally:
             MigrationExecutor(connection).migrate(latest)
 
@@ -1055,7 +1056,7 @@ class InlineCodeTests(TestCase):
         post = post_form.save()
         self.assertEqual(post.body, expected)
         self.assertContains(self.client.get(post.get_absolute_url()), expected, html=True)
-        book_form = BookAdminForm(data=dict(title='Inline book', author='Writer', language='id', status='want', progress=0, thoughts=content))
+        book_form = BookAdminForm(instance=create_book(title='Inline book', author='Writer'), data=dict(title='Inline book', language='id', status='want', progress=0, thoughts=content))
         self.assertTrue(book_form.is_valid(), book_form.errors)
         book = book_form.save()
         note_form = BookNoteAdminForm(data=dict(book=book.pk, heading='Note', body=content, is_public=True, order=0))
@@ -1078,7 +1079,7 @@ class TableEditorTests(TestCase):
         post = form.save()
         self.assertEqual(post.body, safe)
         self.assertContains(self.client.get(post.get_absolute_url()), safe, html=True)
-        form = BookAdminForm(data=dict(title='Table book', author='Writer', language='id', status='want', progress=0, thoughts=markup))
+        form = BookAdminForm(instance=create_book(title='Table book', author='Writer'), data=dict(title='Table book', language='id', status='want', progress=0, thoughts=markup))
         self.assertTrue(form.is_valid(), form.errors)
         book = form.save()
         form = BookNoteAdminForm(data=dict(book=book.pk, heading='Table note', body=markup, is_public=True, order=0))
@@ -1134,7 +1135,7 @@ class MergedTableTests(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
         post = form.save()
         self.assertContains(self.client.get(post.get_absolute_url()), safe, html=True)
-        form = BookAdminForm(data=dict(title='Merged book', author='Writer', language='id', status='want', progress=0, thoughts=safe))
+        form = BookAdminForm(instance=create_book(title='Merged book', author='Writer'), data=dict(title='Merged book', language='id', status='want', progress=0, thoughts=safe))
         self.assertTrue(form.is_valid(), form.errors)
         book = form.save()
         form = BookNoteAdminForm(data=dict(book=book.pk, heading='Merged note', body=safe, is_public=True, order=0))

@@ -218,7 +218,7 @@ class BookAdminForm(forms.ModelForm):
 
     class Meta:
         model = Book
-        fields = "__all__"
+        exclude = ("authors",)
         widgets = {
             "thoughts": MediumEditorWidget(vocabulary=True),
             "cover": BookCoverWidget(),
