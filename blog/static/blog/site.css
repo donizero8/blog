@@ -375,6 +375,9 @@ body { min-height: 100vh; margin: 0; color: var(--ink); background: var(--page);
 }
 
 .author-profile, .book-author, .book-tile { overflow-wrap: anywhere; }
+.author-profile .library-hero { overflow-wrap: anywhere; }
+.author-sources { font-size: .9rem; }
+.author-sources a { color: var(--green); text-decoration: underline; }
 .author-photo { width: 96px; height: 96px; margin-bottom: 16px; border-radius: 50%; object-fit: cover; }
 img.author-photo { display: block; }
 .author-bio { max-width: 64ch; line-height: 1.7; }

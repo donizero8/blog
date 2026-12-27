@@ -25,7 +25,11 @@ class AuthorTests(TestCase):
         url = reverse("admin:blog_author_change", args=[self.first.pk])
         listing = reverse("admin:blog_author_changelist")
         self.assertContains(self.client.get(url), "data-profile-image-widget")
-        data = {"name": self.first.name}
+        data = {
+            "name": self.first.name, "biography": "Biografi Dewi",
+            "sources-TOTAL_FORMS": "1", "sources-INITIAL_FORMS": "0",
+            "sources-0-label": "Penerbit", "sources-0-url": "https://example.org/dewi",
+        }
         image = BytesIO()
         Image.new("RGB", (600, 500)).save(image, "PNG")
         with TemporaryDirectory() as media, self.settings(MEDIA_ROOT=media):
@@ -35,6 +39,9 @@ class AuthorTests(TestCase):
             upload = SimpleUploadedFile("foto.png", image.getvalue(), "image/png")
             self.assertEqual(self.client.post(url, {**data, "photo": upload}).status_code, 302)
             self.first.refresh_from_db()
+            source = self.first.sources.get()
+            self.assertEqual(source.url, data["sources-0-url"])
+            data.update({"sources-INITIAL_FORMS": "1", "sources-0-id": str(source.pk)})
             photo = self.first.photo
             self.assertTrue(photo.name.startswith("authors/"))
             with Image.open(photo.path) as saved:
@@ -44,6 +51,10 @@ class AuthorTests(TestCase):
             self.assertEqual(self.client.post(url, {**data, "photo-clear": "on"}).status_code, 302)
             self.first.refresh_from_db()
             self.assertFalse(self.first.photo)
+            self.assertEqual(self.first.sources.get(), source)
+            page = self.client.get(self.first.get_absolute_url())
+            self.assertContains(page, "Biografi Dewi")
+            self.assertContains(page, '<a href="https://example.org/dewi">Penerbit</a>')
             self.assertNotContains(self.client.get(listing), photo.url)
 
     def test_public_author_photo_falls_back_to_initial(self):

@@ -22,7 +22,7 @@ from .forms import (
     SiteProfileAdminForm,
     optimize_article_image,
 )
-from .models import Author, Book, BookAuthor, BookNote, Comment, Post, SiteProfile, Tag
+from .models import Author, AuthorSource, Book, BookAuthor, BookNote, Comment, Post, SiteProfile, Tag
 
 admin.site.site_header = "Dony’s Notebook"
 admin.site.site_title = "Admin Dony’s Notebook"
@@ -82,8 +82,14 @@ class BookNoteInline(admin.StackedInline):
     extra = 0
 
 
+class AuthorSourceInline(admin.TabularInline):
+    model = AuthorSource
+    extra = 0
+
+
 @admin.register(Author)
 class AuthorAdmin(admin.ModelAdmin):
+    inlines = (AuthorSourceInline,)
     form = AuthorAdminForm
     list_display = ("name", "photo_preview", "slug")
     search_fields = ("name", "slug")
