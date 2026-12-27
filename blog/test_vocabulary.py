@@ -9,6 +9,7 @@ from django.urls import reverse
 
 from .admin import VocabularyAdminForm
 from .forms import PostAdminForm, sanitize_editor_html
+from .test_helpers import create_book
 from .models import VocabularyNote, Post
 from .vocabulary import dictionary_lookup, normalize_entries, render_vocabulary_content
 
@@ -106,11 +107,11 @@ class VocabularyTests(TestCase):
         self.assertContains(self.client.get(url, {'q': 'humility', 'page': 2}), 'Previous')
 
     def test_book_notes_vocabulary_visibility_and_shared_query(self):
-        from .models import Book, BookNote
+        from .models import BookNote
         from .forms import BookNoteAdminForm
         from .vocabulary import render_vocabulary_contents
         marker = f'<p data-vocabulary-id="{self.note.pk}"></p>'
-        book = Book.objects.create(title='Vocabulary book', author='Writer', thoughts=marker)
+        book = create_book(title='Vocabulary book', author='Writer', thoughts=marker)
         form = BookNoteAdminForm(data={'book': book.pk, 'heading': 'Public', 'body': marker, 'is_public': True, 'order': 0})
         self.assertTrue(form.is_valid(), form.errors)
         form.save()

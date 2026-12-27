@@ -38,7 +38,7 @@
         {% else %}
           <div class="reading-cover book-cover-placeholder" aria-hidden="true"><span>BOOK</span></div>
         {% endif %}
-        <div><strong>{{ currently_reading_book.title }}</strong><span>{{ currently_reading_book.author }}</span></div>
+        <div><strong>{{ currently_reading_book.title }}</strong><span>{{ currently_reading_book.author_names }}</span></div>
       </div>
       {% if currently_reading_book.current_chapter and currently_reading_book.total_chapters %}
         <p class="reading-chapter">Chapter {{ currently_reading_book.current_chapter }} of {{ currently_reading_book.total_chapters }}</p>

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ author.name }} — Dony’s Notebook{% endblock %}
+{% block content %}
+<article class="author-profile">
+  {% if perms.blog.change_author %}
+    <div class="admin-shortcut-row"><a class="admin-edit-shortcut" href="{% url 'admin:blog_author_change' author.pk %}">Sunting penulis</a></div>
+  {% endif %}
+  <header class="library-hero">
+    <p class="eyebrow">Penulis</p>
+    <h1>{{ author.name }}</h1>
+    {% if author.biography %}<div class="author-bio">{{ author.biography|linebreaks }}</div>{% endif %}
+  </header>
+  <section class="library-section">
+    <h2>Buku karya {{ author.name }}</h2>
+    <div class="book-grid">
+      {% for book in books %}
+        <a class="book-tile" href="{{ book.get_absolute_url }}">
+          {% include "blog/_book_cover.html" %}
+          <strong>{{ book.title }}</strong>
+          <span>{{ book.author_names }}</span>
+        </a>
+      {% empty %}
+        <p>Belum ada buku di perpustakaan.</p>
+      {% endfor %}
+    </div>
+  </section>
+</article>
+{% endblock %}

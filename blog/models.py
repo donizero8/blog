@@ -68,6 +68,40 @@ class Tag(models.Model):
         super().save(*args, **kwargs)
 
 
+class Author(models.Model):
+    name = models.CharField("nama", max_length=160)
+    slug = models.SlugField(max_length=180, unique=True, blank=True)
+    biography = models.TextField("biografi", blank=True)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        verbose_name = verbose_name_plural = "penulis"
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse("blog:author_detail", kwargs={"slug": self.slug})
+
+    def save(self, *args, **kwargs):
+        self.name = " ".join(self.name.split())
+        if not self.slug:
+            base = slugify(self.name)[:160] or "penulis"
+            self.slug = base
+            number = 2
+            while Author.objects.exclude(pk=self.pk).filter(slug=self.slug).exists():
+                self.slug = f"{base}-{number}"
+                number += 1
+        super().save(*args, **kwargs)
+
+
+class BookQuerySet(models.QuerySet):
+    def with_authors(self):
+        return self.prefetch_related(models.Prefetch(
+            "credits", queryset=BookAuthor.objects.select_related("author"),
+        ))
+
+
 class Book(models.Model):
     class Language(models.TextChoices):
         INDONESIAN = "id", "Indonesia"
@@ -83,7 +117,9 @@ class Book(models.Model):
 
     title = models.CharField("judul", max_length=220)
     slug = models.SlugField(max_length=240, unique=True, blank=True)
-    author = models.CharField("penulis", max_length=160)
+    objects = BookQuerySet.as_manager()
+    authors = models.ManyToManyField(Author, through="BookAuthor", related_name="books", verbose_name="penulis")
+
     cover = models.ImageField("sampul buku", upload_to="books/", blank=True)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.WANT)
     progress = models.PositiveSmallIntegerField(
@@ -125,8 +161,35 @@ class Book(models.Model):
         return reverse("blog:book_detail", kwargs={"slug": self.slug})
 
     @property
+    def ordered_authors(self):
+        return [credit.author for credit in self.credits.all()]
+
+    @property
+    def author_names(self):
+        return ", ".join(author.name for author in self.ordered_authors)
+
+    @property
     def lessons_list(self):
         return [line.strip(" •-\t") for line in self.lessons.splitlines() if line.strip(" •-\t")]
+
+
+class BookAuthor(models.Model):
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="credits")
+    author = models.ForeignKey(Author, on_delete=models.PROTECT, verbose_name="penulis")
+    position = models.PositiveIntegerField("urutan", validators=[MinValueValidator(1)])
+
+    class Meta:
+        ordering = ["position"]
+        verbose_name = verbose_name_plural = "penulis buku"
+        constraints = [
+            models.UniqueConstraint(fields=["book", "author"], name="book_author_unique",
+                                    deferrable=models.Deferrable.DEFERRED),
+            models.UniqueConstraint(fields=["book", "position"], name="book_position_unique",
+                                    deferrable=models.Deferrable.DEFERRED),
+        ]
+
+    def __str__(self):
+        return self.author.name
 
 
 class BookNote(models.Model):

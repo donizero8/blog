@@ -7,7 +7,7 @@ from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from .forms import CommentForm
 from .seo import detail_metadata
-from .models import Book, BookNote, Comment, Post, PostSlug
+from .models import Author, Book, BookNote, Comment, Post, PostSlug
 
 def post_list(request):
     posts = Post.objects.filter(status=Post.Status.PUBLISHED).select_related("author").prefetch_related("tags")
@@ -62,12 +62,12 @@ def search(request):
             .order_by("-published_at", "-created_at", "-pk")
             .distinct()
         )
-        books = Book.objects.filter(
+        books = Book.objects.with_authors().filter(
             Q(title__icontains=query)
-            | Q(author__icontains=query)
+            | Q(authors__name__icontains=query)
             | Q(thoughts__icontains=query)
             | Q(lessons__icontains=query)
-        ).order_by("-started_at", "title", "pk")
+        ).distinct().order_by("-started_at", "title", "pk")
     return render(request, "blog/search.html", {
         "query": query,
         "posts": Paginator(posts, 10).get_page(request.GET.get("posts_page")),
@@ -76,7 +76,7 @@ def search(request):
 
 
 def library(request):
-    books = Book.objects.prefetch_related("notes")
+    books = Book.objects.with_authors()
     context = {
         "stats": {
             "read": books.filter(status__in=[Book.Status.FINISHED, Book.Status.FAVORITE]).count(),
@@ -93,7 +93,7 @@ def library(request):
 
 def reading_timeline(request):
     books = list(
-        Book.objects.filter(
+        Book.objects.with_authors().filter(
             status__in=[Book.Status.READING, Book.Status.FINISHED, Book.Status.FAVORITE]
         )
     )
@@ -126,9 +126,18 @@ def reading_timeline(request):
     return render(request, "blog/reading_timeline.html", {"timeline_years": years})
 
 
+def author_detail(request, slug):
+    author = get_object_or_404(Author, slug=slug)
+    return render(request, "blog/author_detail.html", {
+        "author": author,
+        "books": author.books.with_authors().order_by("title", "pk"),
+        **detail_metadata(author, author.biography, f"Buku karya {author.name} di Dony’s Notebook."),
+    })
+
+
 def book_detail(request, slug):
     notes = BookNote.objects.all()
-    book = get_object_or_404(Book.objects.prefetch_related(Prefetch("notes", queryset=notes)), slug=slug)
+    book = get_object_or_404(Book.objects.with_authors().prefetch_related(Prefetch("notes", queryset=notes)), slug=slug)
     from .vocabulary import render_vocabulary_contents
     visible_notes = [note for note in book.notes.all() if note.is_public or request.user.is_staff]
     rendered = render_vocabulary_contents([book.thoughts] + [note.body for note in visible_notes])
@@ -137,7 +146,7 @@ def book_detail(request, slug):
         note.rendered_body = body
     return render(request, "blog/book_detail.html", {
         "book": book,
-        **detail_metadata(book, book.thoughts, book.lessons, f"{book.title} — {book.author}. Jurnal bacaan di Dony’s Notebook."),
+        **detail_metadata(book, book.thoughts, book.lessons, f"{book.title} — {book.author_names}. Jurnal bacaan di Dony’s Notebook."),
     })
 
 
