@@ -127,9 +127,10 @@ def reading_timeline(request):
 
 
 def author_detail(request, slug):
-    author = get_object_or_404(Author, slug=slug)
+    author = get_object_or_404(Author.objects.prefetch_related("sources"), slug=slug)
     return render(request, "blog/author_detail.html", {
         "author": author,
+        "sources": [s for s in author.sources.all() if s.url.lower().startswith(("http://", "https://"))],
         "books": author.books.with_authors().order_by("title", "pk"),
         **detail_metadata(author, author.biography, f"Buku karya {author.name} di Dony’s Notebook."),
     })

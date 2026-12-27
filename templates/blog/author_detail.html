@@ -9,6 +9,11 @@
     <p class="eyebrow">Penulis</p>
     <h1>{{ author.name }}</h1>
     {% if author.biography %}<div class="author-bio">{{ author.biography|linebreaks }}</div>{% endif %}
+    {% if author.biography and sources %}
+      <p class="author-sources">Sumber:
+        {% for source in sources %}<a href="{{ source.url }}">{{ source.label }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
+      </p>
+    {% endif %}
   </header>
   <section class="library-section">
     <h2>Buku karya {{ author.name }}</h2>

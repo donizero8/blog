@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, URLValidator
 from django.db import models, transaction, IntegrityError
 from django.core.exceptions import ValidationError
 from django.urls import reverse
@@ -93,6 +93,23 @@ class Author(models.Model):
                 self.slug = f"{base}-{number}"
                 number += 1
         super().save(*args, **kwargs)
+
+
+class AuthorSource(models.Model):
+    author = models.ForeignKey(Author, on_delete=models.CASCADE, related_name="sources")
+    label = models.CharField("nama sumber", max_length=120)
+    url = models.URLField("URL sumber", max_length=500, validators=[URLValidator(schemes=["http", "https"])])
+
+    class Meta:
+        ordering = ["pk"]
+        verbose_name = "sumber biografi"
+        verbose_name_plural = "sumber biografi"
+        constraints = [
+            models.UniqueConstraint(fields=["author", "url"], name="unique_author_source_url"),
+        ]
+
+    def __str__(self):
+        return self.label
 
 
 class BookQuerySet(models.QuerySet):
