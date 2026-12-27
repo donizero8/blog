@@ -71,6 +71,7 @@ class Tag(models.Model):
 class Author(models.Model):
     name = models.CharField("nama", max_length=160)
     slug = models.SlugField(max_length=180, unique=True, blank=True)
+    photo = models.ImageField("foto penulis", upload_to="authors/", blank=True)
     biography = models.TextField("biografi", blank=True)
 
     class Meta:

@@ -1,0 +1,1 @@
+<p class="book-author">{% for author in book.ordered_authors %}<a href="{{ author.get_absolute_url }}">{{ author.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>

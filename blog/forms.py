@@ -8,7 +8,7 @@ from django.utils.text import slugify
 from django.core.files.base import ContentFile
 from PIL import Image, ImageOps
 
-from .models import Book, BookNote, Comment, Post, SiteProfile, Tag
+from .models import Author, Book, BookNote, Comment, Post, SiteProfile, Tag
 from .widgets import BookCoverWidget, MediumEditorWidget, ProfileImageWidget, TagInputWidget
 
 ALLOWED_TAGS = ["p", "br", "h2", "h3", "strong", "em", "b", "i", "u", "s", "a", "span", "small", "blockquote", "ul", "ol", "li", "pre", "code", "img", "iframe", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption"]
@@ -195,9 +195,8 @@ class CommentForm(forms.ModelForm):
         return ""
 
 
-class SiteProfileAdminForm(forms.ModelForm):
+class PhotoAdminForm(forms.ModelForm):
     class Meta:
-        model = SiteProfile
         fields = "__all__"
         widgets = {"photo": ProfileImageWidget()}
 
@@ -206,6 +205,16 @@ class SiteProfileAdminForm(forms.ModelForm):
         if photo and getattr(photo, "size", 0) > 3 * 1024 * 1024:
             raise forms.ValidationError("Ukuran foto maksimal 3 MB.")
         return optimize_uploaded_image(photo, (416, 416), "profile")
+
+
+class SiteProfileAdminForm(PhotoAdminForm):
+    class Meta(PhotoAdminForm.Meta):
+        model = SiteProfile
+
+
+class AuthorAdminForm(PhotoAdminForm):
+    class Meta(PhotoAdminForm.Meta):
+        model = Author
 
 
 class BookAdminForm(forms.ModelForm):

@@ -11,9 +11,11 @@ from django.core.files.storage import default_storage
 from django.db.models import Count, Q
 from django.http import HttpResponseNotAllowed, JsonResponse
 from django.urls import path
+from django.utils.html import format_html
 from PIL import Image, UnidentifiedImageError
 
 from .forms import (
+    AuthorAdminForm,
     BookAdminForm,
     BookNoteAdminForm,
     PostAdminForm,
@@ -88,9 +90,16 @@ class AuthorSourceInline(admin.TabularInline):
 @admin.register(Author)
 class AuthorAdmin(admin.ModelAdmin):
     inlines = (AuthorSourceInline,)
-    list_display = ("name", "slug")
+    form = AuthorAdminForm
+    list_display = ("name", "photo_preview", "slug")
     search_fields = ("name", "slug")
     readonly_fields = ("slug",)
+
+    @admin.display(description="Foto penulis")
+    def photo_preview(self, author):
+        if author.photo:
+            return format_html('<img src="{}" width="48" height="48" alt="">', author.photo.url)
+        return None
 
 
 class BookAuthorInline(admin.TabularInline):

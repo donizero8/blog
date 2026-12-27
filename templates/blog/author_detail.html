@@ -6,6 +6,11 @@
     <div class="admin-shortcut-row"><a class="admin-edit-shortcut" href="{% url 'admin:blog_author_change' author.pk %}">Sunting penulis</a></div>
   {% endif %}
   <header class="library-hero">
+    {% if author.photo %}
+      <img class="author-photo" src="{{ author.photo.url }}" alt="">
+    {% else %}
+      <span class="author-photo profile-initial" aria-hidden="true">{{ author.name|first|upper }}</span>
+    {% endif %}
     <p class="eyebrow">Penulis</p>
     <h1>{{ author.name }}</h1>
     {% if author.biography %}<div class="author-bio">{{ author.biography|linebreaks }}</div>{% endif %}
