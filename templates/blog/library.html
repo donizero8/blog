@@ -24,7 +24,7 @@
         <div class="book-row-content">
           <span class="book-status status-reading">Reading</span>
           <h3><a href="{{ book.get_absolute_url }}">{{ book.title }}</a></h3>
-          <p class="book-author">{{ book.author_names }}</p>
+          {% include "blog/_book_authors.html" %}
           {% if book.current_chapter and book.total_chapters %}<p class="book-chapter">Chapter {{ book.current_chapter }} of {{ book.total_chapters }}</p>{% endif %}
           <div class="progress-row"><progress value="{{ book.progress }}" max="100">{{ book.progress }}%</progress><span>{{ book.progress }}%</span></div>
           {% if book.started_at %}<p class="book-date">Started: {% language "en" %}{{ book.started_at|date:"F j, Y" }}{% endlanguage %}</p>{% endif %}
